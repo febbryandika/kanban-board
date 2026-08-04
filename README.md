@@ -10,11 +10,23 @@ Built as a single **Next.js 16 fullstack** app — App Router, Route Handlers, a
 
 ![Kanban board](docs/screenshots/board.png)
 
+_The board: named label pills, due-date chips that shift colour as a date approaches, WIP limits with an over-limit warning, search and filters, and a member stack that opens the invite dialog._
+
 | Card detail modal | AI card generator |
 | --- | --- |
 | ![Card modal](docs/screenshots/card-modal.png) | ![AI generate](docs/screenshots/ai-generate.png) |
 
-_Card modal: labels, due date, assignee, Markdown description, and comments. AI generator: a rough idea becomes a draft title + description for review (it never auto-creates the card)._
+_Card modal: labels, due-date quick picks, assignee, Markdown description, comments, and the activity timeline. AI generator: a rough idea becomes a draft title + description for review (it never auto-creates the card)._
+
+| Boards | Due-date calendar |
+| --- | --- |
+| ![Boards](docs/screenshots/boards.png) | ![Calendar](docs/screenshots/calendar.png) |
+
+| Archive | Dark theme |
+| --- | --- |
+| ![Archive](docs/screenshots/archive.png) | ![Dark mode](docs/screenshots/board-dark.png) |
+
+_The calendar spans every board you belong to; clicking a card opens its modal on that board. Archiving is a soft delete — everything in the Archive restores to the column it left._
 
 ## Features
 
@@ -26,6 +38,12 @@ _Card modal: labels, due date, assignee, Markdown description, and comments. AI 
 - 🖱️ **Drag & drop** — cards across columns and column reordering, optimistic with rollback; only the moved row is written (O(1) via fractional indexing)
 - 🏷️ **Labels** — per-board, 8 preset colors, toggle on/off cards
 - 💬 **Comments** — per card; author or board owner can delete
+- 🔎 **Search & filters** — filter the board by text, label, and assignee, entirely client-side over the loaded board
+- 📊 **WIP limits** — optional per-column limit with an over-limit warning (advisory: the server never blocks a move)
+- 🕓 **Activity timeline** — every card mutation is logged and rendered in the card modal
+- 🗄️ **Archive** — workspace-wide list of archived cards, restorable in one click
+- 📅 **Due-date calendar** — a month grid across every board you belong to; a chip opens that card's modal
+- 🌗 **Light & dark theme** — system-aware, toggled from the sidebar
 - ✨ **AI card generator** — a rough idea → `{ title, description, acceptanceCriteria }` that pre-fills the add-card form for review
 
 ## Tech Stack
@@ -35,7 +53,7 @@ _Card modal: labels, due date, assignee, Markdown description, and comments. AI 
 | Framework | Next.js 16 (App Router) — fullstack, single deployable |
 | UI | React 19 · Tailwind CSS v4 · shadcn/ui · lucide · sonner |
 | Server state | TanStack Query v5 (optimistic drag-and-drop + rollback) |
-| Client state | Zustand v5 (card modal / drag UI state) |
+| Client state | Zustand v5 (card modal / drag UI state) · next-themes (light/dark) |
 | Drag and drop | @dnd-kit/core · @dnd-kit/sortable · fractional-indexing |
 | Auth | Better Auth (email/password, DB-backed rate limiting) |
 | Database | Neon PostgreSQL · Drizzle ORM · drizzle-kit |
@@ -57,6 +75,8 @@ A few principles run throughout:
 - **Membership-gated** — every board/column/card/comment mutation calls `requireMember(boardId)`; owner-only actions add `requireOwner`. There are **no public boards**.
 - **Async, not realtime** — members share a board and changes appear on refetch. No WebSocket/live presence — which is exactly why this is Next.js fullstack and not React + a separate API server.
 - **Fractional indexing** — `sortOrder` is a string key (`generateKeyBetween`); a drag writes only the moved row, never renumbering siblings.
+- **Filter-safe drop keys** — with a filter active, `src/lib/drop-key.ts` takes its *anchor* from the visible list (what you dropped relative to) but its *keys* from the real column, so a card can't land off-target or collide with a hidden card's key.
+- **Two authorization shapes** — board-scoped handlers call `requireMember(boardId)`. The two workspace-wide reads (`/api/archive`, `/api/calendar`) have no single board, so they call `requireSession()` and join through `board_members` filtered to the session user; that join *is* the per-row membership check.
 
 See **[docs/API.md](docs/API.md)** for the full endpoint + Server Action reference.
 
@@ -65,8 +85,11 @@ See **[docs/API.md](docs/API.md)** for the full endpoint + Server Action referen
 ```
 src/
 ├── app/
-│   ├── (app)/boards/         # board list + new board (auth-gated)
-│   ├── board/[id]/           # kanban view (DnD, client)
+│   ├── (app)/                # signed-in shell: sidebar + auth guard
+│   │   ├── boards/           # board list + new board
+│   │   ├── board/[id]/       # kanban view (DnD, client)
+│   │   ├── archive/          # archived cards + restore
+│   │   └── calendar/         # due-date month grid
 │   ├── login/ · signup/      # Better Auth forms
 │   ├── api/                  # Route Handlers (boards, columns, cards, comments, labels, ai)
 │   ├── providers.tsx         # TanStack Query provider

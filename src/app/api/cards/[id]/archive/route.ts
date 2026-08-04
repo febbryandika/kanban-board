@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { cards } from "@/db/schema";
 import { errorResponse } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logging";
+import { recordBoardChange } from "@/lib/board-activity";
 import { loadCardForMember } from "@/lib/cards";
 import { archiveCardSchema } from "@/lib/validations";
 
@@ -17,7 +18,8 @@ async function archiveCard(
 ) {
   try {
     const { id } = await params;
-    const { card, notFound } = await loadCardForMember(id);
+    const { card, boardId, columnName, session, notFound } =
+      await loadCardForMember(id);
     if (notFound) return notFound;
 
     const parsed = archiveCardSchema.safeParse(await req.json());
@@ -38,6 +40,22 @@ async function archiveCard(
       .set({ isArchived: parsed.data.isArchived })
       .where(eq(cards.id, card.id))
       .returning();
+
+    // Only log a real transition — the UI can re-send the current state.
+    await recordBoardChange(
+      boardId,
+      parsed.data.isArchived === card.isArchived
+        ? []
+        : [
+            {
+              boardId,
+              cardId: card.id,
+              userId: session.user.id,
+              type: parsed.data.isArchived ? "archived" : "unarchived",
+              meta: { column: columnName },
+            },
+          ],
+    );
 
     return NextResponse.json(updated);
   } catch (e) {

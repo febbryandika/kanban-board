@@ -7,9 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  /* `--font-geist-sans` / `--font-geist-mono` are set by next/font in layout.tsx.
+   * This used to read `var(--font-sans)` — a self-reference that resolved to
+   * nothing, so the loaded Geist face was never actually applied. */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -26,6 +29,31 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* Lane extras. The shadcn semantic names above cover most of the design's
+   * token set (see the table in the redesign plan); these are the ones with no
+   * shadcn equivalent. `--brand` is the indigo accent — deliberately NOT mapped
+   * onto `--accent`, which shadcn uses as the neutral menu-hover surface
+   * (dropdown-menu.tsx `focus:bg-accent`). */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-surface-3: var(--surface-3);
+  --color-text-3: var(--text-3);
+  --color-border-strong: var(--border-strong);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-danger-soft: var(--danger-soft);
+
+  /* Indirected through --elevation-* on purpose: `@theme inline` inlines the
+   * declared value into each utility, so a literal here could not be overridden
+   * by `.dark`. Pointing at a variable keeps `shadow-sm/md/lg` theme-aware. */
+  --shadow-sm: var(--elevation-1);
+  --shadow-md: var(--elevation-2);
+  --shadow-lg: var(--elevation-3);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -36,46 +64,81 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
+  --background: #f6f6f7;
+  --foreground: #131317;
+  --card: #ffffff;
+  --card-foreground: #131317;
+  --popover: #ffffff;
+  --popover-foreground: #131317;
+  --primary: #5b53e8;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f2f4;
+  --secondary-foreground: #131317;
+  --muted: #f2f2f4;
+  --muted-foreground: #6c6c78;
+  --accent: #f2f2f4;
+  --accent-foreground: #131317;
+  --destructive: #d4483b;
+  --border: #e7e7eb;
+  --input: #e7e7eb;
+  --ring: #5b53e8;
+  --radius: 0.75rem;
+
+  --brand: #5b53e8;
+  --brand-foreground: #ffffff;
+  --brand-soft: #eeedfe;
+  --surface-3: #eaeaee;
+  --text-3: #9a9aa6;
+  --border-strong: #d9d9e0;
+  --warn: #b4700a;
+  --warn-soft: #fdf3e2;
+  --ok: #1c8a53;
+  --ok-soft: #e8f6ee;
+  --danger-soft: #fdeeec;
+
+  --elevation-1: 0 1px 2px rgba(18, 18, 25, 0.05);
+  --elevation-2:
+    0 4px 14px -4px rgba(18, 18, 25, 0.14), 0 1px 3px rgba(18, 18, 25, 0.06);
+  --elevation-3:
+    0 24px 60px -18px rgba(18, 18, 25, 0.32), 0 2px 8px rgba(18, 18, 25, 0.08);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0a0a0d;
+  --foreground: #f3f3f6;
+  --card: #15151a;
+  --card-foreground: #f3f3f6;
+  --popover: #15151a;
+  --popover-foreground: #f3f3f6;
+  --primary: #8b84ff;
+  --primary-foreground: #0a0a0d;
+  --secondary: #1b1b21;
+  --secondary-foreground: #f3f3f6;
+  --muted: #1b1b21;
+  --muted-foreground: #9d9daa;
+  --accent: #1b1b21;
+  --accent-foreground: #f3f3f6;
+  --destructive: #f08579;
+  --border: #26262e;
+  --input: #26262e;
+  --ring: #8b84ff;
+
+  --brand: #8b84ff;
+  --brand-foreground: #0a0a0d;
+  --brand-soft: #1e1b3d;
+  --surface-3: #24242c;
+  --text-3: #71717e;
+  --border-strong: #33333d;
+  --warn: #e8b061;
+  --warn-soft: #2c2214;
+  --ok: #5fd196;
+  --ok-soft: #13291f;
+  --danger-soft: #33191a;
+
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elevation-2: 0 4px 14px -4px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --elevation-3:
+    0 24px 60px -18px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
 @layer base {

@@ -22,6 +22,11 @@ Neon PostgreSQL via Drizzle ORM. Schema lives in [`src/db/schema.ts`](../src/db/
 | `name` | text | not null |
 | `bg_color` | text | not null, default `#6366f1` |
 | `created_at` | timestamptz | not null, default now |
+| `updated_at` | timestamptz | not null, default now |
+
+`updated_at` is bumped by `touchBoard()` at every mutation site — deliberately
+*not* Drizzle's `$onUpdateFn`, which only fires on `db.update(boards)` and would
+miss almost every mutation, since they write to child tables.
 
 ### `board_members`
 One row per (board, user). Role drives owner-only permissions.
@@ -41,8 +46,13 @@ One row per (board, user). Role drives owner-only permissions.
 | `board_id` | text | not null, FK → `boards.id` **cascade** |
 | `name` | text | not null |
 | `sort_order` | text | not null, fractional index |
+| `wip` | integer | nullable — `null` means no limit |
 
 - **Index** `idx_column_board` on `board_id`.
+
+`wip` is nullable rather than `0`-as-sentinel: "no limit" is a different thing
+from a limit of zero. The limit is advisory — the server never rejects a move for
+exceeding it.
 
 ### `labels`
 Board-scoped; shared across all cards on the board.
@@ -90,6 +100,27 @@ Join table — which labels are applied to which cards.
 
 - **Index** `idx_comment_card` on `card_id`.
 
+### `activity`
+Per-card audit trail behind the card modal's timeline.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | text | PK, cuid2 |
+| `board_id` | text | not null, FK → `boards.id` **cascade** |
+| `card_id` | text | not null, FK → `cards.id` **cascade** |
+| `user_id` | text | not null, app-layer ref → `user.id` |
+| `type` | text | not null, enum (`created`, `moved`, `renamed`, `archived`, `unarchived`, `label_added`, `label_removed`, `assigned`, `unassigned`, `due_set`, `due_cleared`) |
+| `meta` | jsonb | nullable, event-specific detail e.g. `{ "from": "To Do", "to": "Doing" }` |
+| `created_at` | timestamptz | not null, default now |
+
+- **Index** `idx_activity_card` on (`card_id`, `created_at`) — the timeline reads the recent tail of one card, capped at 50.
+
+Design notes:
+- `board_id` is denormalized beside `card_id` so the cascade is unambiguous and a future board-level feed needs no join.
+- The actor's display name is **not** stored; it's joined from `user` at read time (same as `comments`), so a rename can't leave stale names behind.
+- `meta` as `jsonb` avoids five mostly-null columns.
+- No retention policy: every card mutation writes a row. Fine at this scale, which is why the read is capped.
+
 ### `ai_rate_limits`
 Per-user fixed-window limiter for `POST /api/ai/card-generate`. Postgres-backed so it stays correct across serverless instances with no external infra; the window resets lazily on the first request after it expires.
 
@@ -122,8 +153,10 @@ Deleting a row cleans up everything below it automatically:
 ```
 boards ─┬─► board_members
         ├─► labels ─────────► card_labels
+        ├─► activity
         └─► columns ─► cards ─┬─► card_labels
-                              └─► comments
+                              ├─► comments
+                              └─► activity
 
 user ───┬─► session
         └─► account

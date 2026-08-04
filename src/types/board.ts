@@ -14,12 +14,17 @@ export type BoardCardItem = {
   sortOrder: string;
   assigneeId: string | null;
   labels: BoardLabel[];
+  /** Comment count for the card-face badge; the comments themselves are
+   * fetched separately when the modal opens. */
+  commentCount: number;
 };
 
 export type BoardColumnWithCards = {
   id: string;
   name: string;
   sortOrder: string;
+  /** Work-in-progress limit; null means no limit. */
+  wip: number | null;
   cards: BoardCardItem[];
 };
 
@@ -42,6 +47,50 @@ export type BoardDetail = {
   labels: BoardLabel[];
   members: BoardMemberInfo[];
   columns: BoardColumnWithCards[];
+};
+
+/** One entry in a card's activity timeline, as returned by
+ * `GET /api/cards/:id/activity` (newest first). `meta` carries event-specific
+ * detail — e.g. `{ from: "To Do", to: "Doing" }` for a move. */
+export type CardActivityEntry = {
+  id: string;
+  type:
+    | "created"
+    | "moved"
+    | "renamed"
+    | "archived"
+    | "unarchived"
+    | "label_added"
+    | "label_removed"
+    | "assigned"
+    | "unassigned"
+    | "due_set"
+    | "due_cleared";
+  meta: Record<string, string | null> | null;
+  actorName: string;
+  createdAt: string;
+};
+
+/** An archived card, as returned by `GET /api/archive` (workspace-wide, so it
+ * carries its board and column for the "Board · was in Column" line). */
+export type ArchivedCard = {
+  id: string;
+  title: string;
+  boardId: string;
+  boardName: string;
+  boardColor: string;
+  columnName: string;
+};
+
+/** A dated card in the calendar window, as returned by `GET /api/calendar`. */
+export type CalendarCard = {
+  id: string;
+  title: string;
+  dueDate: string;
+  boardId: string;
+  boardName: string;
+  boardColor: string;
+  columnName: string;
 };
 
 /** A card comment with its author's name resolved, as returned by

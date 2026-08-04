@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DndContext,
@@ -23,14 +23,19 @@ import {
 } from "@dnd-kit/sortable";
 
 import { useBoard } from "@/hooks/useBoard";
+import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { useMoveCard } from "@/hooks/useMoveCard";
 import { useMoveColumn } from "@/hooks/useMoveColumn";
+import { useUiStore } from "@/stores/ui";
 import { ApiError } from "@/lib/api";
+import { crossColumnDropKey, sameColumnDropKey } from "@/lib/drop-key";
 import { keyBetween } from "@/lib/fractional";
 import { Button } from "@/components/ui/button";
 
 import { AddColumnForm } from "./add-column-form";
 import { BoardColumn } from "./board-column";
+import { BoardFilterBar } from "./board-filter-bar";
+import { BoardHeader } from "./board-header";
 import { BoardSkeleton } from "./board-skeleton";
 import { CardItem } from "./card-item";
 import { CardModal } from "./card-modal";
@@ -44,10 +49,26 @@ function getDragData(node: Active | Over | null): DragData | undefined {
   return node?.data.current as DragData | undefined;
 }
 
-export function KanbanBoard({ boardId }: { boardId: string }) {
+export function KanbanBoard({
+  boardId,
+  initialCardId = null,
+}: {
+  boardId: string;
+  /** From `?card=` — opens that card's modal once the board has loaded. Used by
+   * the calendar to deep-link into a card on a board it isn't showing. */
+  initialCardId?: string | null;
+}) {
   const { data, isPending, isError, error, refetch } = useBoard(boardId);
   const moveColumn = useMoveColumn(boardId);
   const moveCard = useMoveCard(boardId);
+  const filters = useBoardFilters(data);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // The filtered view is the single source of truth for what the user can see,
+  // so the drag math below reads it too. Using `data.columns` here while
+  // rendering `viewColumns` would compute a sort key from positions the user
+  // can't see, and the card would land somewhere they didn't drop it.
+  const viewColumns = filters.viewColumns;
 
   const sensors = useSensors(
     // A small drag threshold so clicks (card menu, column menu, rename) still fire.
@@ -57,6 +78,22 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeType, setActiveType] = useState<"column" | "card" | null>(null);
+
+  // Open the deep-linked card once, after the board resolves. Keyed on the id so
+  // navigating to a different ?card= re-opens; the guard stops it from fighting
+  // the user if they close the modal and the board refetches.
+  const openCard = useUiStore((s) => s.openCard);
+  const openedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialCardId || !data) return;
+    if (openedRef.current === initialCardId) return;
+    const exists = data.columns.some((c) =>
+      c.cards.some((card) => card.id === initialCardId),
+    );
+    if (!exists) return;
+    openedRef.current = initialCardId;
+    openCard(initialCardId);
+  }, [initialCardId, data, openCard]);
 
   const onDragStart = useCallback((e: DragStartEvent) => {
     const d = getDragData(e.active);
@@ -85,7 +122,7 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
       if (activeData.type === "column") {
         const targetColumnId = overData.columnId;
         if (targetColumnId === activeData.columnId) return;
-        const cols = data.columns;
+        const cols = viewColumns;
         const oldIndex = cols.findIndex((c) => c.id === activeData.columnId);
         const newIndex = cols.findIndex((c) => c.id === targetColumnId);
         if (oldIndex === -1 || newIndex === -1) return;
@@ -100,47 +137,39 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
       }
 
       // --- Card move (within or across columns). ---
+      // The sort key is computed in `@/lib/drop-key`, which anchors on the
+      // VISIBLE list (what the user dropped relative to) but reads keys from the
+      // REAL column, so a filter can't make the card land off-target or collide
+      // with a hidden card's key. Both lists are passed in for that reason.
       const cardId = activeData.cardId;
       const sourceColumnId = activeData.columnId;
       const targetColumnId = overData.columnId;
-      const targetCol = data.columns.find((c) => c.id === targetColumnId);
-      if (!targetCol) return;
+      const visibleTarget = viewColumns.find((c) => c.id === targetColumnId);
+      const realTarget = data.columns.find((c) => c.id === targetColumnId);
+      if (!visibleTarget || !realTarget) return;
 
-      let prev: string | null;
-      let next: string | null;
+      const overCardId = overData.type === "card" ? (over.id as string) : null;
 
-      if (sourceColumnId === targetColumnId) {
-        // Same column: arrayMove to match dnd-kit's reorder (handles up & down).
-        const cards = targetCol.cards;
-        const oldIndex = cards.findIndex((c) => c.id === cardId);
-        if (oldIndex === -1) return;
-        const newIndex =
-          overData.type === "card"
-            ? cards.findIndex((c) => c.id === over.id)
-            : cards.length - 1;
-        if (newIndex === -1 || newIndex === oldIndex) return; // no-op
-        const reordered = arrayMove(cards, oldIndex, newIndex);
-        const pos = reordered.findIndex((c) => c.id === cardId);
-        prev = reordered[pos - 1]?.sortOrder ?? null;
-        next = reordered[pos + 1]?.sortOrder ?? null;
-      } else {
-        // Cross column: insert before the hovered card, or append on a column drop.
-        const siblings = targetCol.cards; // the dragged card isn't in this column
-        const insertIndex =
-          overData.type === "card"
-            ? Math.max(0, siblings.findIndex((c) => c.id === over.id))
-            : siblings.length;
-        prev = siblings[insertIndex - 1]?.sortOrder ?? null;
-        next = siblings[insertIndex]?.sortOrder ?? null;
-      }
+      const sortOrder =
+        sourceColumnId === targetColumnId
+          ? sameColumnDropKey({
+              visibleCards: visibleTarget.cards,
+              realCards: realTarget.cards,
+              cardId,
+              overCardId,
+            })
+          : crossColumnDropKey({
+              visibleTargetCards: visibleTarget.cards,
+              realTargetCards: realTarget.cards,
+              cardId,
+              overCardId,
+            });
 
-      moveCard.mutate({
-        cardId,
-        columnId: targetColumnId,
-        sortOrder: keyBetween(prev, next),
-      });
+      if (sortOrder === null) return; // no-op drop
+
+      moveCard.mutate({ cardId, columnId: targetColumnId, sortOrder });
     },
-    [data, moveColumn, moveCard],
+    [data, viewColumns, moveColumn, moveCard],
   );
 
   if (isPending) return <BoardSkeleton />;
@@ -151,35 +180,29 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
 
   const activeColumn =
     activeType === "column"
-      ? (data.columns.find((c) => c.id === activeId) ?? null)
+      ? (viewColumns.find((c) => c.id === activeId) ?? null)
       : null;
   const activeCard =
     activeType === "card"
-      ? (data.columns.flatMap((c) => c.cards).find((c) => c.id === activeId) ??
+      ? (viewColumns.flatMap((c) => c.cards).find((c) => c.id === activeId) ??
         null)
       : null;
 
   return (
-    <main className="flex flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b p-4">
-        <span
-          className="h-5 w-5 rounded"
-          style={{ backgroundColor: data.bgColor }}
-          aria-hidden
+    <main className="flex min-h-0 flex-1 flex-col">
+      <BoardHeader
+        board={data}
+        filters={filters}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen((v) => !v)}
+      />
+      {filtersOpen && (
+        <BoardFilterBar
+          labels={data.labels}
+          members={data.members}
+          filters={filters}
         />
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
-          {data.name}
-        </h1>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          nativeButton={false}
-          render={<Link href="/boards" />}
-        >
-          All boards
-        </Button>
-      </header>
+      )}
 
       <DndContext
         sensors={sensors}
@@ -188,25 +211,25 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
       >
-        <div className="flex flex-1 gap-4 overflow-x-auto p-4">
+        <div className="flex min-h-0 flex-1 items-start gap-3.5 overflow-x-auto p-[18px]">
           <SortableContext
-            items={data.columns.map((c) => c.id)}
+            items={viewColumns.map((c) => c.id)}
             strategy={horizontalListSortingStrategy}
           >
-            {data.columns.map((column) => (
+            {viewColumns.map((column) => (
               <SortableColumn
                 key={column.id}
                 boardId={boardId}
                 column={column}
                 members={data.members}
+                hiddenCount={filters.hiddenByColumn.get(column.id) ?? 0}
+                isFiltering={filters.isFiltering}
               />
             ))}
           </SortableContext>
           <AddColumnForm boardId={boardId} />
           {data.columns.length === 0 && (
-            <p className="self-start py-2 text-sm text-muted-foreground">
-              No columns yet — add one to get started.
-            </p>
+            <EmptyBoardHint />
           )}
         </div>
 
@@ -226,6 +249,29 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
 
       <CardModal boardId={boardId} />
     </main>
+  );
+}
+
+/** Shown when a board has no columns at all — the prototype's "A blank board.
+ * Nice." state, rendered inline beside the add-column affordance. */
+function EmptyBoardHint() {
+  return (
+    <div className="flex flex-col items-center gap-3.5 self-center px-6 py-10 text-center">
+      <div aria-hidden className="flex gap-2 opacity-50">
+        <span className="h-[74px] w-14 rounded-md border border-dashed border-border-strong" />
+        <span className="h-[58px] w-14 rounded-md border border-dashed border-border-strong" />
+        <span className="h-[88px] w-14 rounded-md border border-dashed border-border-strong" />
+      </div>
+      <div className="flex flex-col items-center gap-1">
+        <span className="text-[15px] font-semibold tracking-[-0.015em]">
+          A blank board. Nice.
+        </span>
+        <span className="max-w-[34ch] text-[13px] leading-relaxed text-muted-foreground">
+          Start with three stages — something like Ideas, Doing, Shipped — and
+          fill them in as you go.
+        </span>
+      </div>
+    </div>
   );
 }
 

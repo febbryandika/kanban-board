@@ -53,14 +53,33 @@ export const createColumnSchema = z.object({
   name: z.string().trim().min(1, "Column name is required").max(40),
 });
 
-// PATCH /api/columns/:id is rename and/or reorder; require at least one field.
+// PATCH /api/columns/:id is rename, reorder, and/or WIP limit; require at least
+// one field. `wip` accepts null to clear the limit, so the "something to update"
+// check tests for any key that is not `undefined`.
 export const updateColumnSchema = z
   .object({
     name: z.string().trim().min(1, "Column name is required").max(40).optional(),
     sortOrder: z.string().min(1, "Sort order is required").optional(),
+    wip: z
+      .number()
+      .int("WIP limit must be a whole number")
+      .min(1, "WIP limit must be at least 1")
+      .max(99, "WIP limit is too large")
+      .nullable()
+      .optional(),
   })
-  .refine((d) => d.name !== undefined || d.sortOrder !== undefined, {
+  .refine((d) => Object.values(d).some((v) => v !== undefined), {
     message: "Nothing to update",
+  });
+
+// GET /api/calendar?from=&to= — an inclusive ISO date window.
+export const calendarRangeSchema = z
+  .object({
+    from: z.string().datetime("Invalid `from` date"),
+    to: z.string().datetime("Invalid `to` date"),
+  })
+  .refine((d) => new Date(d.from) <= new Date(d.to), {
+    message: "`from` must not be after `to`",
   });
 
 export const createCardSchema = z.object({
@@ -135,6 +154,7 @@ export type RemoveMemberInput = z.infer<typeof removeMemberSchema>;
 export type LeaveBoardInput = z.infer<typeof leaveBoardSchema>;
 export type CreateColumnInput = z.infer<typeof createColumnSchema>;
 export type UpdateColumnInput = z.infer<typeof updateColumnSchema>;
+export type CalendarRangeInput = z.infer<typeof calendarRangeSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
 export type UpdateCardInput = z.infer<typeof updateCardSchema>;
 export type ArchiveCardInput = z.infer<typeof archiveCardSchema>;

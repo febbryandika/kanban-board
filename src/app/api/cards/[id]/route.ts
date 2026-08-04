@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { boardMembers, cards, columns } from "@/db/schema";
 import { errorResponse } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logging";
+import { buildCardActivity, recordBoardChange } from "@/lib/board-activity";
 import { loadCardForMember } from "@/lib/cards";
 import { updateCardSchema } from "@/lib/validations";
 
@@ -18,7 +19,8 @@ async function updateCard(
 ) {
   try {
     const { id } = await params;
-    const { card, boardId, notFound } = await loadCardForMember(id);
+    const { card, boardId, columnName, session, notFound } =
+      await loadCardForMember(id);
     if (notFound) return notFound;
 
     const parsed = updateCardSchema.safeParse(await req.json());
@@ -36,9 +38,10 @@ async function updateCard(
 
     // A card never moves across boards: the target column must live on the same
     // board, so a member can't inject a card into another board's column.
+    let targetColumnName: string | null = null;
     if (parsed.data.columnId && parsed.data.columnId !== card.columnId) {
       const [target] = await db
-        .select({ boardId: columns.boardId })
+        .select({ boardId: columns.boardId, name: columns.name })
         .from(columns)
         .where(eq(columns.id, parsed.data.columnId))
         .limit(1);
@@ -48,6 +51,7 @@ async function updateCard(
           { status: 404 },
         );
       }
+      targetColumnName = target.name;
     }
 
     // An assignee must be a member of this board.
@@ -88,6 +92,23 @@ async function updateCard(
       .set(updateSet)
       .where(eq(cards.id, card.id))
       .returning();
+
+    // Diff the request against the pre-update row we already hold, so every
+    // field changed in this PATCH becomes one activity row in a single insert.
+    // A pure reorder within a column is intentionally not logged — it would
+    // bury the timeline under every drag.
+    await recordBoardChange(
+      boardId,
+      buildCardActivity({
+        boardId,
+        cardId: card.id,
+        userId: session.user.id,
+        before: card,
+        patch: parsed.data,
+        fromColumn: columnName,
+        toColumn: targetColumnName,
+      }),
+    );
 
     return NextResponse.json(updated);
   } catch (e) {

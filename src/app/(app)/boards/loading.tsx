@@ -5,22 +5,35 @@ import { Skeleton } from "@/components/ui/skeleton";
  * real page layout in boards/page.tsx. */
 export default function BoardsLoading() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6" aria-hidden>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <Skeleton className="h-8 w-32" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-9 w-28" />
-          <Skeleton className="h-9 w-20" />
+    <main
+      className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-[18px] px-6 pt-6 pb-10"
+      aria-hidden
+    >
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-4 w-44" />
         </div>
+        <Skeleton className="h-9 w-32 rounded-md" />
       </header>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
         {Array.from({ length: 6 }).map((_, i) => (
           <li
             key={i}
-            className="flex flex-col gap-4 rounded-xl border border-l-4 p-6"
+            className="flex flex-col gap-3.5 rounded-xl border bg-card p-4"
           >
-            <Skeleton className="h-5 w-3/4" />
-            <Skeleton className="h-5 w-16" />
+            <div className="flex items-start gap-2.5">
+              <Skeleton className="size-8 shrink-0 rounded-lg" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </div>
+            <Skeleton className="h-1.5 rounded-full" />
+            <div className="flex items-center justify-between">
+              <Skeleton className="size-6 rounded-full" />
+              <Skeleton className="h-5 w-16 rounded-full" />
+            </div>
           </li>
         ))}
       </ul>

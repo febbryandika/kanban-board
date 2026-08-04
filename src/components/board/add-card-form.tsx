@@ -70,14 +70,19 @@ export function AddCardForm({
 
   if (!open) {
     return (
-      <Button
-        variant="ghost"
-        className="w-full justify-start text-muted-foreground"
+      <button
+        type="button"
         onClick={() => setOpen(true)}
+        className="flex h-[33px] w-full items-center gap-1.5 rounded-md px-2 text-left text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
       >
-        <PlusIcon />
+        <PlusIcon className="size-3.5" />
         Add a card
-      </Button>
+        <span className="flex-1" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-brand">
+          <SparklesIcon className="size-2.5" />
+          AI
+        </span>
+      </button>
     );
   }
 
@@ -85,7 +90,7 @@ export function AddCardForm({
     <form
       onSubmit={handleSubmit}
       data-column-id={columnId}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 rounded-lg border border-brand bg-card p-2.5 ring-3 ring-brand-soft"
     >
       <textarea
         autoFocus
@@ -96,38 +101,55 @@ export function AddCardForm({
           if (e.key === "Escape") reset();
         }}
         disabled={generate.isPending}
-        placeholder="Enter a title — or a rough idea to ✨ generate…"
+        placeholder="What needs doing? Or type a rough idea and let AI shape it."
         rows={2}
-        className="w-full resize-none rounded-md border bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        className="w-full resize-none bg-transparent text-[13.5px] leading-snug outline-none disabled:opacity-60"
       />
 
+      {generate.isPending && (
+        <div className="flex items-center gap-2 rounded-md bg-brand-soft px-2.5 py-2 text-[12px] font-medium text-brand">
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
+          Shaping your idea into a card…
+        </div>
+      )}
+
       {description !== "" && (
-        <textarea
-          data-testid="card-description-input"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          disabled={generate.isPending}
-          placeholder="Description"
-          rows={6}
-          maxLength={5000}
-          className="w-full resize-y rounded-md border bg-background p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-        />
+        <div className="flex flex-col gap-1.5">
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.05em] text-brand uppercase">
+            <SparklesIcon className="size-[11px]" aria-hidden />
+            AI draft — yours to edit
+          </span>
+          <textarea
+            data-testid="card-description-input"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={generate.isPending}
+            placeholder="Description"
+            rows={7}
+            maxLength={5000}
+            className="w-full resize-y rounded-md border border-border-strong bg-secondary p-2.5 font-mono text-[12.5px] leading-relaxed outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft disabled:opacity-60"
+          />
+        </div>
       )}
 
       {generate.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-[12.5px] text-destructive">
           {generate.error.message}
         </p>
       )}
 
-      <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!value.trim() || generate.isPending}>
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!value.trim() || generate.isPending}
+        >
           Add card
         </Button>
         <Button
           type="button"
           size="sm"
-          variant="secondary"
+          variant="outline"
           onClick={handleGenerate}
           disabled={!value.trim() || generate.isPending}
         >
@@ -138,6 +160,7 @@ export function AddCardForm({
           )}
           {generate.isPending ? "Generating…" : "Generate"}
         </Button>
+        <div className="flex-1" />
         <Button type="button" size="sm" variant="ghost" onClick={reset}>
           Cancel
         </Button>

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { comments, user } from "@/db/schema";
 import { errorResponse } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logging";
+import { touchBoard } from "@/lib/board-activity";
 import { loadCardForMember } from "@/lib/cards";
 import { createCommentSchema } from "@/lib/validations";
 import type { CardComment } from "@/types/board";
@@ -59,7 +60,7 @@ async function createComment(
 ) {
   try {
     const { id } = await params;
-    const { session, notFound } = await loadCardForMember(id);
+    const { session, boardId, notFound } = await loadCardForMember(id);
     if (notFound) return notFound;
 
     const parsed = createCommentSchema.safeParse(await req.json());
@@ -93,6 +94,8 @@ async function createComment(
       createdAt: created.createdAt.toISOString(),
     };
 
+    await touchBoard(boardId);
+
     return NextResponse.json(payload, { status: 201 });
   } catch (e) {
     return errorResponse(e);
@@ -106,7 +109,8 @@ async function deleteComment(
 ) {
   try {
     const { id } = await params;
-    const { session, membership, notFound } = await loadCardForMember(id);
+    const { session, membership, boardId, notFound } =
+      await loadCardForMember(id);
     if (notFound) return notFound;
 
     const commentId = new URL(req.url).searchParams.get("commentId");
@@ -143,6 +147,7 @@ async function deleteComment(
     }
 
     await db.delete(comments).where(eq(comments.id, commentId));
+    await touchBoard(boardId);
     return NextResponse.json({ id: commentId });
   } catch (e) {
     return errorResponse(e);

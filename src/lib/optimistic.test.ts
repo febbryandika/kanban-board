@@ -30,25 +30,28 @@ function makeBoard(): BoardDetail {
         id: "c1",
         name: "To Do",
         sortOrder: "a0",
+        wip: null,
         cards: [
-          { id: "k1", columnId: "c1", title: "K1", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [L1] },
-          { id: "k2", columnId: "c1", title: "K2", description: null, dueDate: null, sortOrder: "a1", assigneeId: null, labels: [] },
+          { id: "k1", columnId: "c1", title: "K1", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [L1], commentCount: 0 },
+          { id: "k2", columnId: "c1", title: "K2", description: null, dueDate: null, sortOrder: "a1", assigneeId: null, labels: [], commentCount: 0 },
         ],
       },
       {
         id: "c2",
         name: "Doing",
         sortOrder: "a1",
+        wip: null,
         cards: [
-          { id: "k3", columnId: "c2", title: "K3", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [] },
+          { id: "k3", columnId: "c2", title: "K3", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [], commentCount: 0 },
         ],
       },
       {
         id: "c3",
         name: "Done",
         sortOrder: "a2",
+        wip: null,
         cards: [
-          { id: "k4", columnId: "c3", title: "K4", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [] },
+          { id: "k4", columnId: "c3", title: "K4", description: null, dueDate: null, sortOrder: "a0", assigneeId: null, labels: [], commentCount: 0 },
         ],
       },
     ],

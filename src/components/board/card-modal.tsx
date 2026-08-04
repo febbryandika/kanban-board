@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Archive } from "lucide-react";
 
 import {
   Dialog,
@@ -10,11 +11,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useArchiveCard } from "@/hooks/useCardMutations";
 import { useBoard } from "@/hooks/useBoard";
 import { useUpdateCard } from "@/hooks/useUpdateCard";
+import { dueInfo } from "@/lib/due-date";
 import { useUiStore } from "@/stores/ui";
 import type { BoardCardItem, BoardDetail } from "@/types/board";
 
+import { CardActivity } from "./card-activity";
 import { CardAssignee } from "./card-assignee";
 import { CardComments } from "./card-comments";
 import { CardDescription } from "./card-description";
@@ -72,24 +76,62 @@ function CardModalContent({
     name: currentMember?.name ?? "You",
   };
   const column = board.columns.find((c) => c.id === card.columnId);
+  const archiveCard = useArchiveCard(boardId);
+  const closeCard = useUiStore((s) => s.closeCard);
+
+  const due = card.dueDate ? dueInfo(card.dueDate) : null;
+  const meta = [
+    due ? `Due ${due.label}` : "No due date",
+    card.commentCount === 0
+      ? "no comments yet"
+      : card.commentCount === 1
+        ? "1 comment"
+        : `${card.commentCount} comments`,
+  ].join(" · ");
 
   return (
-    <DialogContent className="flex max-h-[85vh] flex-col overflow-y-auto sm:max-w-2xl">
-      <DialogHeader>
-        <DialogTitle render={<div />} className="pr-8">
-          <CardTitleEditor boardId={boardId} cardId={card.id} title={card.title} />
-        </DialogTitle>
-        {column && (
-          <p className="text-xs text-muted-foreground">in {column.name}</p>
-        )}
+    <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[840px]">
+      <DialogHeader className="flex-row items-start gap-3 border-b px-5 pt-[18px] pb-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-[7px]">
+          <DialogTitle render={<div />}>
+            <CardTitleEditor
+              boardId={boardId}
+              cardId={card.id}
+              title={card.title}
+            />
+          </DialogTitle>
+          <div className="flex items-center gap-[7px] text-[12px] text-muted-foreground">
+            {column && (
+              <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 font-medium">
+                {column.name}
+              </span>
+            )}
+            <span className="text-text-3">·</span>
+            <span>{meta}</span>
+          </div>
+        </div>
         <DialogDescription className="sr-only">
           Edit this card&apos;s labels, due date, assignee, description, and
           comments.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="grid gap-5 sm:grid-cols-[200px_1fr]">
-        <div className="order-1 flex flex-col gap-4">
+      <div className="grid min-h-0 flex-1 sm:grid-cols-[1fr_262px]">
+        <div className="flex min-w-0 flex-col gap-5 overflow-y-auto px-5 pt-[18px] pb-6">
+          <CardDescription
+            boardId={boardId}
+            cardId={card.id}
+            description={card.description}
+          />
+          <CardComments
+            cardId={card.id}
+            currentUser={currentUser}
+            canModerate={board.role === "owner"}
+          />
+          <CardActivity cardId={card.id} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 overflow-y-auto border-t bg-secondary p-[18px] sm:border-t-0 sm:border-l">
           <CardLabels
             boardId={boardId}
             cardId={card.id}
@@ -107,19 +149,19 @@ function CardModalContent({
             assigneeId={card.assigneeId}
             members={board.members}
           />
-        </div>
 
-        <div className="order-2 flex flex-col gap-5">
-          <CardDescription
-            boardId={boardId}
-            cardId={card.id}
-            description={card.description}
-          />
-          <CardComments
-            cardId={card.id}
-            currentUser={currentUser}
-            canModerate={board.role === "owner"}
-          />
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={() => {
+              archiveCard.mutate(card.id);
+              closeCard();
+            }}
+            className="flex h-8 items-center justify-center gap-2 rounded-md border border-border-strong bg-card text-[12.5px] font-medium text-destructive transition-colors hover:border-destructive hover:bg-danger-soft"
+          >
+            <Archive className="size-3.5" aria-hidden />
+            Archive this card
+          </button>
         </div>
       </div>
     </DialogContent>
@@ -168,7 +210,7 @@ function CardTitleEditor({
             setEditing(false);
           }
         }}
-        className="h-8 text-base font-medium"
+        className="-mx-1.5 h-auto border-border-strong bg-secondary px-1.5 py-0.5 text-[19px] font-semibold tracking-[-0.02em]"
         aria-label="Card title"
       />
     );
@@ -178,7 +220,8 @@ function CardTitleEditor({
     <button
       type="button"
       onClick={startEdit}
-      className="-mx-1 rounded px-1 text-left text-base font-medium hover:bg-muted"
+      title="Click to rename"
+      className="-mx-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-left text-[19px] font-semibold tracking-[-0.02em] transition-colors hover:bg-secondary"
     >
       {title}
     </button>

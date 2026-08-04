@@ -19,6 +19,9 @@ export const metadata: Metadata = {
     "A drag-and-drop Kanban board with async sharing and AI-assisted card generation.",
 };
 
+/** `suppressHydrationWarning` on <html>: next-themes writes the resolved theme
+ * class from a blocking inline script, so server and client markup differ by
+ * design. Without it every page load logs a hydration error. */
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -27,6 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">

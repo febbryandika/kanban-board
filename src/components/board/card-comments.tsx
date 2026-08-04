@@ -45,7 +45,7 @@ export function CardComments({
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium">Comments</h3>
+      <h3 className="text-[11.5px] font-semibold tracking-[0.06em] text-text-3 uppercase">Comments</h3>
 
       <form onSubmit={submit} className="flex flex-col gap-2">
         <Textarea

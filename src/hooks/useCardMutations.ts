@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { fetchJson } from "@/lib/api";
 import { keyForAppend } from "@/lib/fractional";
@@ -53,6 +54,8 @@ export function useCreateCard(boardId: string) {
           sortOrder: keyForAppend(last),
           assigneeId: null,
           labels: [],
+          // A brand-new card has no comments yet; the refetch confirms it.
+          commentCount: 0,
         };
         qc.setQueryData<BoardDetail>(key, {
           ...prev,
@@ -73,6 +76,8 @@ export function useCreateCard(boardId: string) {
 export function useArchiveCard(boardId: string) {
   const qc = useQueryClient();
   const key = boardKey(boardId);
+  // Keeps the sidebar's server-rendered Archive count in step.
+  const router = useRouter();
   return useMutation({
     mutationFn: (cardId: string) =>
       fetchJson<Card>(`/api/cards/${cardId}/archive`, {
@@ -97,6 +102,10 @@ export function useArchiveCard(boardId: string) {
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: ["archive"] });
+      router.refresh();
+    },
   });
 }

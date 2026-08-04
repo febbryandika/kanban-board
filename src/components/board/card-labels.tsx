@@ -109,7 +109,7 @@ export function CardLabels({
 
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">Labels</h3>
+      <h3 className="text-[11px] font-semibold tracking-[0.06em] text-text-3 uppercase">Labels</h3>
       <Popover>
         <PopoverTrigger
           render={

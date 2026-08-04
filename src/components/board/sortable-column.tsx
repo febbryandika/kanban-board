@@ -13,10 +13,14 @@ export function SortableColumn({
   boardId,
   column,
   members,
+  hiddenCount = 0,
+  isFiltering = false,
 }: {
   boardId: string;
   column: BoardColumnWithCards;
   members?: BoardMemberInfo[];
+  hiddenCount?: number;
+  isFiltering?: boolean;
 }) {
   const {
     active,
@@ -41,7 +45,7 @@ export function SortableColumn({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={isDragging ? "opacity-40" : undefined}
+      className={`max-h-full ${isDragging ? "opacity-40" : ""}`}
     >
       <BoardColumn
         boardId={boardId}
@@ -49,6 +53,8 @@ export function SortableColumn({
         members={members}
         dragHandle={{ attributes, listeners }}
         isCardOver={isCardOver}
+        hiddenCount={hiddenCount}
+        isFiltering={isFiltering}
       />
     </div>
   );

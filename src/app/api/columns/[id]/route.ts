@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { columns } from "@/db/schema";
 import { requireSession, requireMember, errorResponse } from "@/lib/auth";
+import { touchBoard } from "@/lib/board-activity";
 import { withApiLogging } from "@/lib/api-logging";
 import { updateColumnSchema } from "@/lib/validations";
 
@@ -63,6 +64,8 @@ async function updateColumn(
       .where(eq(columns.id, column.id))
       .returning();
 
+    await touchBoard(column.boardId);
+
     return NextResponse.json(updated);
   } catch (e) {
     return errorResponse(e);
@@ -80,6 +83,8 @@ async function deleteColumn(
     if (notFound) return notFound;
 
     await db.delete(columns).where(eq(columns.id, column.id));
+
+    await touchBoard(column.boardId);
 
     return NextResponse.json({ id: column.id });
   } catch (e) {

@@ -12,8 +12,14 @@ import { requireSession, requireMember } from "@/lib/auth";
  * probe card existence (always 401, never 404). */
 export async function loadCardForMember(id: string) {
   await requireSession();
+  // `columnName` rides along on the join we already do, so the activity log can
+  // record a move as "To Do -> Doing" without a second query.
   const [row] = await db
-    .select({ card: cards, boardId: columns.boardId })
+    .select({
+      card: cards,
+      boardId: columns.boardId,
+      columnName: columns.name,
+    })
     .from(cards)
     .innerJoin(columns, eq(cards.columnId, columns.id))
     .where(eq(cards.id, id))
@@ -22,6 +28,7 @@ export async function loadCardForMember(id: string) {
     return {
       card: null,
       boardId: null,
+      columnName: null,
       session: null,
       membership: null,
       notFound: NextResponse.json(
@@ -36,6 +43,7 @@ export async function loadCardForMember(id: string) {
   return {
     card: row.card,
     boardId: row.boardId,
+    columnName: row.columnName,
     session,
     membership,
     notFound: null,

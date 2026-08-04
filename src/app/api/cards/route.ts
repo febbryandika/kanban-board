@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { cards, columns } from "@/db/schema";
 import { requireMember, errorResponse } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logging";
+import { recordBoardChange } from "@/lib/board-activity";
 import { keyForAppend } from "@/lib/fractional";
 import { createCardSchema } from "@/lib/validations";
 
@@ -30,7 +31,7 @@ async function createCard(req: Request) {
     const { columnId, title, description } = parsed.data;
 
     const [column] = await db
-      .select({ boardId: columns.boardId })
+      .select({ boardId: columns.boardId, name: columns.name })
       .from(columns)
       .where(eq(columns.id, columnId))
       .limit(1);
@@ -40,7 +41,7 @@ async function createCard(req: Request) {
         { status: 404 },
       );
     }
-    await requireMember(column.boardId);
+    const { session } = await requireMember(column.boardId);
 
     // Append after the current last card (SPEC §3.4 — only the new row is written).
     const existing = await db
@@ -54,6 +55,16 @@ async function createCard(req: Request) {
       .insert(cards)
       .values({ columnId, title, description: description ?? null, sortOrder })
       .returning();
+
+    await recordBoardChange(column.boardId, [
+      {
+        boardId: column.boardId,
+        cardId: card.id,
+        userId: session.user.id,
+        type: "created",
+        meta: { column: column.name },
+      },
+    ]);
 
     return NextResponse.json(card, { status: 201 });
   } catch (e) {
