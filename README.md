@@ -8,6 +8,10 @@ Built as a single **Next.js 16 fullstack** app — App Router, Route Handlers, a
 
 ## Screenshots
 
+![Landing page](docs/screenshots/landing.png)
+
+_The public landing page at `/`. Signed-in visitors skip it and land on their boards._
+
 ![Kanban board](docs/screenshots/board.png)
 
 _The board: named label pills, due-date chips that shift colour as a date approaches, WIP limits with an over-limit warning, search and filters, and a member stack that opens the invite dialog._
@@ -92,6 +96,7 @@ src/
 │   │   ├── archive/          # archived cards + restore
 │   │   ├── calendar/         # due-date month grid
 │   │   └── admin/            # user management (admin only)
+│   ├── page.tsx              # public landing page (redirects if signed in)
 │   ├── login/ · signup/      # Better Auth forms
 │   ├── api/                  # Route Handlers (boards, columns, cards, comments, labels, ai)
 │   ├── providers.tsx         # TanStack Query provider
