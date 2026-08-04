@@ -112,3 +112,4 @@ docs/*
 .vercel
 .env*
 .capture-admin.mjs
+.capture-landing.mjs
