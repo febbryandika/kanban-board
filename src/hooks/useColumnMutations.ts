@@ -37,6 +37,8 @@ export function useCreateColumn(boardId: string) {
           id: `temp-${crypto.randomUUID()}`,
           name,
           sortOrder: keyForAppend(last),
+          // New columns start with no WIP limit.
+          wip: null,
           cards: [],
         };
         qc.setQueryData<BoardDetail>(key, {

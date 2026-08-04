@@ -53,6 +53,8 @@ export function useCreateCard(boardId: string) {
           sortOrder: keyForAppend(last),
           assigneeId: null,
           labels: [],
+          // A brand-new card has no comments yet; the refetch confirms it.
+          commentCount: 0,
         };
         qc.setQueryData<BoardDetail>(key, {
           ...prev,

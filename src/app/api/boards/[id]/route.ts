@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -8,6 +8,7 @@ import {
   cardLabels,
   cards,
   columns,
+  comments,
   labels,
   user,
 } from "@/db/schema";
@@ -80,6 +81,22 @@ async function getBoard(
           .where(inArray(cardLabels.cardId, cardIds))
       : [];
 
+    // One grouped count for the card-face comment badge — cards with no
+    // comments simply don't come back, and default to 0 below.
+    const commentCounts = cardIds.length
+      ? await db
+          .select({
+            cardId: comments.cardId,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(comments)
+          .where(inArray(comments.cardId, cardIds))
+          .groupBy(comments.cardId)
+      : [];
+    const commentCountByCard = new Map(
+      commentCounts.map((c) => [c.cardId, c.count]),
+    );
+
     // Index labels and group them onto cards / cards onto columns.
     const labelById = new Map<string, BoardLabel>(
       boardLabels.map((l) => [l.id, { id: l.id, name: l.name, color: l.color }]),
@@ -106,6 +123,7 @@ async function getBoard(
         sortOrder: card.sortOrder,
         assigneeId: card.assigneeId,
         labels: labelsByCard.get(card.id) ?? [],
+        commentCount: commentCountByCard.get(card.id) ?? 0,
       });
       cardsByColumn.set(card.columnId, list);
     }
@@ -132,6 +150,7 @@ async function getBoard(
         id: col.id,
         name: col.name,
         sortOrder: col.sortOrder,
+        wip: col.wip,
         cards: cardsByColumn.get(col.id) ?? [],
       })),
     };
