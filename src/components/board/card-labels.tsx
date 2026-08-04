@@ -23,6 +23,7 @@ import {
   useRemoveCardLabel,
 } from "@/hooks/useCardLabelMutations";
 import { cn } from "@/lib/utils";
+import { useIsDemo } from "@/lib/demo/demo-context";
 import type { BoardLabel } from "@/types/board";
 
 const LABEL_COLORS = [
@@ -53,6 +54,10 @@ export function CardLabels({
   const [isPending, startTransition] = useTransition();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // Label CRUD runs through Server Actions, which the demo's fetch interceptor
+  // can't stand in for. Toggling an existing label onto a card is an API route,
+  // so that still works — only create/edit/delete are hidden.
+  const isDemo = useIsDemo();
   const [error, setError] = useState<string | null>(null);
 
   const applied = new Set(cardLabels.map((l) => l.id));
@@ -116,6 +121,9 @@ export function CardLabels({
             <Button
               variant="outline"
               size="sm"
+              // Stable name: without it the trigger is announced as whatever
+              // labels the card happens to carry, which changes as you edit.
+              aria-label="Edit labels"
               className="h-auto min-h-9 justify-start gap-2 py-1.5 font-normal"
             />
           }
@@ -140,7 +148,7 @@ export function CardLabels({
 
         <PopoverContent align="start" className="max-h-96 w-72 overflow-y-auto">
           <div className="flex flex-col gap-1">
-            {boardLabels.length === 0 && !creating && (
+            {boardLabels.length === 0 && !creating && !isDemo && (
               <p className="px-2 py-1 text-xs text-muted-foreground">
                 No labels yet. Create one below.
               </p>
@@ -174,23 +182,27 @@ export function CardLabels({
                     />
                     <span className="flex-1 truncate text-sm">{label.name}</span>
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Edit ${label.name}`}
-                    onClick={() => setEditingId(label.id)}
-                  >
-                    <PencilIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Delete ${label.name}`}
-                    disabled={isPending}
-                    onClick={() => handleDelete(label.id)}
-                  >
-                    <Trash2Icon />
-                  </Button>
+                  {!isDemo && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Edit ${label.name}`}
+                        onClick={() => setEditingId(label.id)}
+                      >
+                        <PencilIcon />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Delete ${label.name}`}
+                        disabled={isPending}
+                        onClick={() => handleDelete(label.id)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </>
+                  )}
                 </div>
               ),
             )}
@@ -201,6 +213,7 @@ export function CardLabels({
               </p>
             )}
 
+            {!isDemo && (
             <div className="mt-1 border-t pt-1">
               {creating ? (
                 <LabelEditor
@@ -223,6 +236,7 @@ export function CardLabels({
                 </Button>
               )}
             </div>
+            )}
           </div>
         </PopoverContent>
       </Popover>

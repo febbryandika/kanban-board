@@ -12,6 +12,10 @@ Built as a single **Next.js 16 fullstack** app — App Router, Route Handlers, a
 
 _The public landing page at `/`. Signed-in visitors skip it and land on their boards._
 
+![Demo](docs/screenshots/demo.png)
+
+_`/demo` runs the real board against an in-memory backend — drag, filters, WIP limits, the card modal and AI drafting all work, nothing is saved, and no account is created._
+
 ![Kanban board](docs/screenshots/board.png)
 
 _The board: named label pills, due-date chips that shift colour as a date approaches, WIP limits with an over-limit warning, search and filters, and a member stack that opens the invite dialog._
@@ -36,6 +40,7 @@ _The calendar spans every board you belong to; clicking a card opens its modal o
 
 - 🔐 **Auth** — email/password via Better Auth, with rate-limited sign-in
 - 🛡️ **Closed registration** — public sign-up is off by default; an admin creates accounts from a **People** page (create, set password, promote/demote, ban, delete)
+- 🧪 **Public demo** — `/demo` runs the real board against an in-memory backend so visitors can try it without an account; nothing is persisted
 - 📋 **Boards** — create, rename, delete (owner only), background color
 - 👥 **Async sharing** — invite members by email, `owner` / `member` roles, leave or remove members (no realtime — changes appear on refetch)
 - 🗂️ **Columns** — create, rename inline, delete (cascades cards), drag to reorder
@@ -97,6 +102,7 @@ src/
 │   │   ├── calendar/         # due-date month grid
 │   │   └── admin/            # user management (admin only)
 │   ├── page.tsx              # public landing page (redirects if signed in)
+│   ├── demo/                 # public sandbox, in-memory backend
 │   ├── login/ · signup/      # Better Auth forms
 │   ├── api/                  # Route Handlers (boards, columns, cards, comments, labels, ai)
 │   ├── providers.tsx         # TanStack Query provider

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { getInitials } from "@/lib/utils";
+import { useIsDemo } from "@/lib/demo/demo-context";
 import { BoardMembersDialog } from "@/components/boards/board-members-dialog";
 import type { BoardMemberInfo } from "@/types/board";
 
@@ -27,6 +28,9 @@ export function BoardMemberStack({
   currentUserId: string;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // Inviting goes through a Server Action, which the demo can't intercept, so
+  // the "+" is hidden there rather than left to fail.
+  const isDemo = useIsDemo();
 
   const shown = members.slice(0, VISIBLE);
   const overflow = members.length - shown.length;
@@ -54,6 +58,7 @@ export function BoardMemberStack({
             +{overflow}
           </span>
         )}
+        {!isDemo && (
         <button
           type="button"
           onClick={() => setDialogOpen(true)}
@@ -63,6 +68,7 @@ export function BoardMemberStack({
         >
           <Plus className="size-[13px]" />
         </button>
+        )}
       </div>
 
       {dialogOpen && (
