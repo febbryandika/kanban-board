@@ -55,7 +55,12 @@ export async function createBoard(page: Page, name: string): Promise<string> {
   await page.locator('input[name="name"]').fill(name);
   await page.getByRole("button", { name: "Create board" }).click();
   await page.waitForURL("**/boards");
-  await page.getByRole("link", { name, exact: true }).click();
+  // Scoped to <main>: the sidebar's board quick-list also links to this board by
+  // name, so an unscoped role+name lookup matches twice and trips strict mode.
+  await page
+    .locator("main")
+    .getByRole("link", { name, exact: true })
+    .click();
   await page.waitForURL(/\/board\/[^/]+$/);
   return page.url();
 }

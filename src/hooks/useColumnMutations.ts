@@ -85,6 +85,77 @@ export function useRenameColumn(boardId: string) {
   });
 }
 
+/** Set or clear a column's WIP limit. `wip: null` means no limit. */
+export function useSetColumnWip(boardId: string) {
+  const qc = useQueryClient();
+  const key = boardKey(boardId);
+  return useMutation({
+    mutationFn: ({
+      columnId,
+      wip,
+    }: {
+      columnId: string;
+      wip: number | null;
+    }) =>
+      fetchJson<Column>(`/api/columns/${columnId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wip }),
+      }),
+    onMutate: async ({ columnId, wip }) => {
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<BoardDetail>(key);
+      if (prev) {
+        qc.setQueryData<BoardDetail>(key, {
+          ...prev,
+          columns: prev.columns.map((c) =>
+            c.id === columnId ? { ...c, wip } : c,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Archive every card in a column in one request. The cards vanish from the
+ * board optimistically and reappear under /archive. */
+export function useArchiveAllCards(boardId: string) {
+  const qc = useQueryClient();
+  const key = boardKey(boardId);
+  return useMutation({
+    mutationFn: (columnId: string) =>
+      fetchJson<{ columnId: string; archived: number }>(
+        `/api/columns/${columnId}/archive-all`,
+        { method: "POST" },
+      ),
+    onMutate: async (columnId) => {
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<BoardDetail>(key);
+      if (prev) {
+        qc.setQueryData<BoardDetail>(key, {
+          ...prev,
+          columns: prev.columns.map((c) =>
+            c.id === columnId ? { ...c, cards: [] } : c,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: ["archive"] });
+    },
+  });
+}
+
 export function useDeleteColumn(boardId: string) {
   const qc = useQueryClient();
   const key = boardKey(boardId);

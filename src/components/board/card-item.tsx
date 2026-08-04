@@ -1,21 +1,14 @@
 "use client";
 
 import { memo } from "react";
+import { Archive, MessageSquare } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { useArchiveCard } from "@/hooks/useCardMutations";
 import { useUiStore } from "@/stores/ui";
-import { getInitials } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
+import { DUE_TONE_CLASS, dueInfo } from "@/lib/due-date";
 import type { BoardCardItem, BoardMemberInfo } from "@/types/board";
-
-import { CardMenu } from "./card-menu";
-
-function formatDueDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
 
 /** Card preview. Clicking opens the detail modal (via the UI store). Memoized so
  * a card move only re-renders the moved card and its columns, not the board. */
@@ -29,61 +22,108 @@ function CardItemImpl({
   members?: BoardMemberInfo[];
 }) {
   const openCard = useUiStore((s) => s.openCard);
+  const archiveCard = useArchiveCard(boardId);
+
   const assignee = card.assigneeId
     ? (members?.find((m) => m.userId === card.assigneeId) ?? null)
     : null;
-  const hasFooter = Boolean(card.dueDate) || Boolean(card.assigneeId);
+  const due = card.dueDate ? dueInfo(card.dueDate) : null;
+  const hasFooter = Boolean(due || card.assigneeId || card.commentCount > 0);
   // Optimistically-created cards carry a temp id until the server reconciles;
-  // dim them and suppress interactions (open/menu) that need the real id.
+  // dim them and suppress interactions (open/archive) that need the real id.
   const isPending = card.id.startsWith("temp-");
 
   return (
     <div
-      className={`rounded-md border bg-card p-3 text-sm shadow-sm ${
-        isPending ? "opacity-70" : "cursor-pointer hover:border-foreground/20"
-      }`}
+      className={cn(
+        "flex flex-col gap-[9px] rounded-lg border bg-card p-3 shadow-sm transition-[box-shadow,border-color,transform]",
+        isPending
+          ? "opacity-70"
+          : "cursor-pointer hover:-translate-y-px hover:border-border-strong hover:shadow-md",
+      )}
       onClick={isPending ? undefined : () => openCard(card.id)}
       aria-busy={isPending || undefined}
     >
       {card.labels.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-[5px]">
           {card.labels.map((l) => (
             <span
               key={l.id}
-              className="h-2 w-8 rounded-full"
-              style={{ backgroundColor: l.color }}
-              title={l.name}
-            />
+              className="inline-flex h-[19px] items-center gap-[5px] rounded-full px-2 text-[10.5px] font-semibold"
+              style={{
+                backgroundColor: `color-mix(in oklab, ${l.color} 16%, transparent)`,
+                color: l.color,
+              }}
+            >
+              <span
+                aria-hidden
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: l.color }}
+              />
+              {l.name}
+            </span>
           ))}
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-1">
-        <p className="flex-1 font-medium leading-snug">{card.title}</p>
-        {/* Stop the menu from also opening the modal. Hidden while pending. */}
+      <div className="flex items-start gap-1.5">
+        <p className="flex-1 text-[13.5px] leading-snug font-medium tracking-[-0.008em]">
+          {card.title}
+        </p>
+        {/* Archive moved onto the card face (it was a kebab menu). Stop the
+         * click from also opening the modal. Hidden while pending. */}
         {!isPending && (
-          <div onClick={(e) => e.stopPropagation()}>
-            <CardMenu boardId={boardId} cardId={card.id} />
-          </div>
+          <button
+            type="button"
+            aria-label="Archive card"
+            title="Archive card"
+            onClick={(e) => {
+              e.stopPropagation();
+              archiveCard.mutate(card.id);
+            }}
+            className="flex size-[22px] shrink-0 items-center justify-center rounded-sm text-text-3 transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <Archive className="size-[13px]" />
+          </button>
         )}
       </div>
 
       {hasFooter && (
-        <div className="mt-2 flex items-center justify-between">
-          {card.dueDate ? (
-            <Badge variant="secondary">{formatDueDate(card.dueDate)}</Badge>
-          ) : (
-            <span />
+        <div className="flex items-center gap-2">
+          {due && (
+            <span
+              className={cn(
+                "inline-flex h-5 items-center rounded-sm px-1.5 text-[11px] font-medium",
+                DUE_TONE_CLASS[due.tone],
+              )}
+            >
+              {due.label}
+            </span>
           )}
+          {card.commentCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-text-3">
+              <MessageSquare className="size-3" aria-hidden />
+              {card.commentCount}
+              <span className="sr-only">
+                {card.commentCount === 1 ? "comment" : "comments"}
+              </span>
+            </span>
+          )}
+          <div className="flex-1" />
           {card.assigneeId &&
             (assignee ? (
-              <Avatar size="sm">
-                <AvatarImage src={assignee.image ?? undefined} alt={assignee.name} />
-                <AvatarFallback>{getInitials(assignee.name)}</AvatarFallback>
+              <Avatar size="sm" className="size-[23px]">
+                <AvatarImage
+                  src={assignee.image ?? undefined}
+                  alt={assignee.name}
+                />
+                <AvatarFallback className="bg-brand-soft text-[9.5px] font-semibold text-brand">
+                  {getInitials(assignee.name)}
+                </AvatarFallback>
               </Avatar>
             ) : (
               <span
-                className="size-6 rounded-full bg-muted"
+                className="size-[23px] rounded-full bg-surface-3"
                 aria-label="Assignee"
               />
             ))}

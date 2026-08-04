@@ -30,21 +30,21 @@ export function AddColumnForm({ boardId }: { boardId: string }) {
 
   if (!open) {
     return (
-      <Button
-        variant="ghost"
-        className="w-72 shrink-0 justify-start self-start text-muted-foreground"
+      <button
+        type="button"
         onClick={() => setOpen(true)}
+        className="flex h-11 w-[250px] shrink-0 items-center gap-2 self-start rounded-xl border border-dashed border-border-strong px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:border-brand hover:text-brand"
       >
-        <PlusIcon />
+        <PlusIcon className="size-[15px]" />
         Add a column
-      </Button>
+      </button>
     );
   }
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-72 shrink-0 flex-col gap-2 self-start rounded-xl bg-muted/50 p-3"
+      className="flex w-[290px] shrink-0 flex-col gap-2.5 self-start rounded-xl border border-brand bg-card p-2.5 ring-3 ring-brand-soft"
     >
       <Input
         autoFocus
@@ -54,8 +54,9 @@ export function AddColumnForm({ boardId }: { boardId: string }) {
         onKeyDown={(e) => {
           if (e.key === "Escape") reset();
         }}
-        placeholder="Enter column name…"
+        placeholder="Name this stage…"
         aria-label="Column name"
+        className="h-8 border-border-strong bg-secondary text-[13px]"
       />
       <div className="flex items-center gap-2">
         <Button type="submit" size="sm" disabled={!value.trim()}>
