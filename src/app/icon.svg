@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Kanban Board">
+  <!--
+    The sidebar/landing logo as a favicon: the brand tile plus the kanban mark.
+
+    Lucide's SquareKanban draws an outline square around three strokes. Nested
+    inside the brand tile that inner outline sits almost on the tile's own edge
+    and turns to mush at 16px, so only the bars are kept — same mark, legible
+    at favicon size. Bar heights keep lucide's 7 / 4 / 9 proportions.
+
+    The tile carries its own background, so one icon works against both light
+    and dark browser chrome.
+  -->
+  <rect width="32" height="32" rx="7.5" fill="#5b53e8" />
+  <g stroke="#ffffff" stroke-width="3.4" stroke-linecap="round">
+    <path d="M10 9.3v10.5" />
+    <path d="M16 9.3v6" />
+    <path d="M22 9.3v13.5" />
+  </g>
+</svg>
