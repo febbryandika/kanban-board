@@ -1,11 +1,11 @@
 import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 
 import { db } from "@/db";
 import { boardMembers, boards, user } from "@/db/schema";
 import { requireSession } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { LogoutButton } from "@/components/logout-button";
 import { BoardCard } from "@/components/boards/board-card";
 import type { BoardMemberView } from "@/components/boards/types";
 
@@ -49,15 +49,22 @@ export default async function BoardsPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Boards</h1>
-        <div className="flex items-center gap-2">
-          <Button nativeButton={false} render={<Link href="/boards/new" />}>
-            New board
-          </Button>
-          <LogoutButton />
+    <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-[18px] overflow-y-auto px-6 pt-6 pb-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          {/* Exactly "Boards": login.spec.ts asserts this heading by name. */}
+          <h1 className="text-[22px] font-semibold tracking-[-0.025em]">
+            Boards
+          </h1>
+          <p className="text-[13px] text-muted-foreground">
+            {rows.length === 1 ? "1 board" : `${rows.length} boards`} in your
+            workspace.
+          </p>
         </div>
+        <Button nativeButton={false} render={<Link href="/boards/new" />}>
+          <Plus className="size-[15px]" />
+          New board
+        </Button>
       </header>
 
       {rows.length === 0 ? (
