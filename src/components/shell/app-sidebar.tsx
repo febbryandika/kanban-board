@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Plus, SquareKanban } from "lucide-react";
+import {
+  Archive as ArchiveIcon,
+  CalendarDays,
+  LayoutGrid,
+  Plus,
+  SquareKanban,
+} from "lucide-react";
 
 import { cn, getInitials } from "@/lib/utils";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
@@ -21,9 +27,12 @@ type NavItem = {
 
 export function AppSidebar({
   boards,
+  counts,
   user,
 }: {
   boards: SidebarBoard[];
+  /** Computed server-side in the (app) layout — no extra client fetch. */
+  counts: { dueDates: number; archived: number };
   user: { name: string; email: string };
 }) {
   const pathname = usePathname();
@@ -35,6 +44,20 @@ export function AppSidebar({
       icon: <LayoutGrid className="size-[15px]" />,
       count: boards.length,
       match: (p) => p === "/boards",
+    },
+    {
+      href: "/calendar",
+      label: "Due dates",
+      icon: <CalendarDays className="size-[15px]" />,
+      count: counts.dueDates,
+      match: (p) => p === "/calendar",
+    },
+    {
+      href: "/archive",
+      label: "Archive",
+      icon: <ArchiveIcon className="size-[15px]" />,
+      count: counts.archived,
+      match: (p) => p === "/archive",
     },
   ];
 

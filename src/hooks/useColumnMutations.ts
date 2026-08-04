@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { fetchJson } from "@/lib/api";
 import { keyForAppend } from "@/lib/fractional";
@@ -127,6 +128,7 @@ export function useSetColumnWip(boardId: string) {
 export function useArchiveAllCards(boardId: string) {
   const qc = useQueryClient();
   const key = boardKey(boardId);
+  const router = useRouter();
   return useMutation({
     mutationFn: (columnId: string) =>
       fetchJson<{ columnId: string; archived: number }>(
@@ -152,6 +154,7 @@ export function useArchiveAllCards(boardId: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: key });
       qc.invalidateQueries({ queryKey: ["archive"] });
+      router.refresh();
     },
   });
 }

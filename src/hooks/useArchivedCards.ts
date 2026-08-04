@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { fetchJson } from "@/lib/api";
 import type { ArchivedCard } from "@/types/board";
@@ -22,6 +23,9 @@ export function useArchivedCards() {
  */
 export function useRestoreCard() {
   const qc = useQueryClient();
+  // The sidebar's Archive / Due dates counts are rendered by the (app) Server
+  // Component layout, so a purely client-side mutation would leave them stale.
+  const router = useRouter();
   return useMutation({
     mutationFn: (card: ArchivedCard) =>
       fetchJson(`/api/cards/${card.id}/archive`, {
@@ -47,6 +51,7 @@ export function useRestoreCard() {
       qc.invalidateQueries({ queryKey: ARCHIVE_KEY });
       // The card reappears on its board, so that board's cache is now stale.
       qc.invalidateQueries({ queryKey: ["board", card.boardId] });
+      router.refresh();
     },
   });
 }

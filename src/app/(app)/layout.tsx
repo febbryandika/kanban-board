@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
 import { db } from "@/db";
-import { boardMembers, boards } from "@/db/schema";
+import { boardMembers, boards, cards, columns } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 
@@ -30,10 +30,42 @@ export default async function AppLayout({
     .innerJoin(boards, eq(boardMembers.boardId, boards.id))
     .where(eq(boardMembers.userId, session.user.id));
 
+  // Sidebar nav counts. Same membership-join scoping as /api/calendar and
+  // /api/archive, computed here so the sidebar needs no client fetch.
+  const [[dueCount], [archivedCount]] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(cards)
+      .innerJoin(columns, eq(cards.columnId, columns.id))
+      .innerJoin(boardMembers, eq(boardMembers.boardId, columns.boardId))
+      .where(
+        and(
+          eq(boardMembers.userId, session.user.id),
+          eq(cards.isArchived, false),
+          isNotNull(cards.dueDate),
+        ),
+      ),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(cards)
+      .innerJoin(columns, eq(cards.columnId, columns.id))
+      .innerJoin(boardMembers, eq(boardMembers.boardId, columns.boardId))
+      .where(
+        and(
+          eq(boardMembers.userId, session.user.id),
+          eq(cards.isArchived, true),
+        ),
+      ),
+  ]);
+
   return (
     <div className="flex h-dvh min-h-0 w-full">
       <AppSidebar
         boards={sidebarBoards}
+        counts={{
+          dueDates: dueCount?.n ?? 0,
+          archived: archivedCount?.n ?? 0,
+        }}
         user={{ name: session.user.name, email: session.user.email }}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
