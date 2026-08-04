@@ -1,10 +1,15 @@
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
+import { env } from "@/lib/env";
 
 import { SignupForm } from "./signup-form";
 
 export default async function SignupPage() {
+  // The page is only a form; `/sign-up/email` is gated server-side in
+  // lib/auth.ts. This redirect just avoids showing a door that won't open.
+  if (!env.ALLOW_PUBLIC_SIGNUP) redirect("/login");
+
   const session = await getSession();
   if (session) redirect("/boards");
 

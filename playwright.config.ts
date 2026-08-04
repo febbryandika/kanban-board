@@ -28,6 +28,14 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/user.json" },
       dependencies: ["setup"],
+      testIgnore: /admin\.spec\.ts/,
+    },
+    {
+      // Admin surface runs as a separately-promoted admin account.
+      name: "admin",
+      use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" },
+      dependencies: ["setup"],
+      testMatch: /admin\.spec\.ts/,
     },
   ],
   webServer: {
@@ -35,5 +43,9 @@ export default defineConfig({
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // The suite bootstraps its own accounts through /signup, which production
+    // keeps closed. Set explicitly here so the tests don't depend on whatever a
+    // given developer happens to have in .env.
+    env: { ALLOW_PUBLIC_SIGNUP: "true" },
   },
 });

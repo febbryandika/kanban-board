@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
+import { env } from "@/lib/env";
 
 import { LoginForm } from "./login-form";
 
@@ -17,7 +18,7 @@ export default async function LoginPage() {
             Sign in to your Kanban boards.
           </p>
         </div>
-        <LoginForm />
+        <LoginForm allowSignup={env.ALLOW_PUBLIC_SIGNUP} />
       </div>
     </main>
   );

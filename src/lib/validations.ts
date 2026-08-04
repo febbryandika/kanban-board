@@ -132,6 +132,50 @@ export const createCommentSchema = z.object({
   content: z.string().trim().min(1, "Comment cannot be empty").max(2000),
 });
 
+/* ---------------------------------------------------------------- admin --- */
+// Reuses the same name/email/password limits as signUpSchema so an
+// admin-created account can't sidestep the rules a self-signup obeys.
+
+export const adminCreateUserSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.string().email("Enter a valid email")),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128),
+  role: z.enum(["user", "admin"]).default("user"),
+});
+
+export const adminUserIdSchema = z.object({ userId: z.string().min(1) });
+
+export const adminSetPasswordSchema = z.object({
+  userId: z.string().min(1),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128),
+});
+
+export const adminSetRoleSchema = z.object({
+  userId: z.string().min(1),
+  role: z.enum(["user", "admin"]),
+});
+
+export const adminBanSchema = z.object({
+  userId: z.string().min(1),
+  banned: z.boolean(),
+  reason: z.string().trim().max(200).optional(),
+});
+
+export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
+export type AdminSetPasswordInput = z.infer<typeof adminSetPasswordSchema>;
+export type AdminSetRoleInput = z.infer<typeof adminSetRoleSchema>;
+export type AdminBanInput = z.infer<typeof adminBanSchema>;
+
 // AI card generator request body (SPEC §3.5 / §5.3). Pre-fill only — never creates.
 export const aiCardGenerateSchema = z.object({
   idea: z.string().trim().min(1, "Describe an idea first").max(500),
