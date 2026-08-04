@@ -159,6 +159,15 @@ Open [http://localhost:3000](http://localhost:3000), create an account, and star
 
 Values are validated at build time with `@t3-oss/env-nextjs`, so a missing or malformed variable fails the build fast. See [`.env.example`](.env.example) for the template.
 
+### `BETTER_AUTH_URL` on Vercel
+
+Set it explicitly for **Production** — there, `VERCEL_URL` is the immutable
+per-deployment hostname, not the stable alias people visit, and a mismatch makes
+sign-in fail the origin check. **Preview** deployments get a fresh hostname per
+build, so there is no static value to configure; they fall back to `VERCEL_URL`,
+which is the URL actually being browsed. Outside Vercel the variable is required
+and validation fails loudly rather than guessing.
+
 ### Closing registration
 
 `ALLOW_PUBLIC_SIGNUP` defaults to **off**, so a missing or misspelled variable
