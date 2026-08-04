@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DndContext,
@@ -26,6 +26,7 @@ import { useBoard } from "@/hooks/useBoard";
 import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { useMoveCard } from "@/hooks/useMoveCard";
 import { useMoveColumn } from "@/hooks/useMoveColumn";
+import { useUiStore } from "@/stores/ui";
 import { ApiError } from "@/lib/api";
 import { crossColumnDropKey, sameColumnDropKey } from "@/lib/drop-key";
 import { keyBetween } from "@/lib/fractional";
@@ -48,7 +49,15 @@ function getDragData(node: Active | Over | null): DragData | undefined {
   return node?.data.current as DragData | undefined;
 }
 
-export function KanbanBoard({ boardId }: { boardId: string }) {
+export function KanbanBoard({
+  boardId,
+  initialCardId = null,
+}: {
+  boardId: string;
+  /** From `?card=` — opens that card's modal once the board has loaded. Used by
+   * the calendar to deep-link into a card on a board it isn't showing. */
+  initialCardId?: string | null;
+}) {
   const { data, isPending, isError, error, refetch } = useBoard(boardId);
   const moveColumn = useMoveColumn(boardId);
   const moveCard = useMoveCard(boardId);
@@ -69,6 +78,22 @@ export function KanbanBoard({ boardId }: { boardId: string }) {
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeType, setActiveType] = useState<"column" | "card" | null>(null);
+
+  // Open the deep-linked card once, after the board resolves. Keyed on the id so
+  // navigating to a different ?card= re-opens; the guard stops it from fighting
+  // the user if they close the modal and the board refetches.
+  const openCard = useUiStore((s) => s.openCard);
+  const openedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialCardId || !data) return;
+    if (openedRef.current === initialCardId) return;
+    const exists = data.columns.some((c) =>
+      c.cards.some((card) => card.id === initialCardId),
+    );
+    if (!exists) return;
+    openedRef.current = initialCardId;
+    openCard(initialCardId);
+  }, [initialCardId, data, openCard]);
 
   const onDragStart = useCallback((e: DragStartEvent) => {
     const d = getDragData(e.active);

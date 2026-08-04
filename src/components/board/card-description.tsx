@@ -46,7 +46,7 @@ export function CardDescription({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Description</h3>
+        <h3 className="text-[11.5px] font-semibold tracking-[0.06em] text-text-3 uppercase">Description</h3>
         {!editing && (
           <Button variant="ghost" size="sm" onClick={startEdit}>
             Edit
