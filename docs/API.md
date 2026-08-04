@@ -222,6 +222,27 @@ Turn a rough idea into a card draft. **Session-required but not board-gated** �
 
 ---
 
+## The demo backend
+
+`/demo` renders the same `KanbanBoard` as the real app, but a client-side
+interceptor (`src/lib/demo/demo-api.ts`) patches `window.fetch` and answers
+every `/api/*` route from memory. Nothing in `src/components/board` or
+`src/hooks` knows about it — the demo exercises the real components, the real
+TanStack Query hooks, and the real optimistic-update-and-rollback paths.
+
+Consequences worth knowing:
+
+- **No database rows and no account** are created by a visitor.
+- **Server Actions can't be intercepted this way**, so the two controls that use
+  them — board-label CRUD and member invites — are hidden in demo mode via
+  `useIsDemo()` rather than left to fail. Toggling an *existing* label onto a
+  card still works, because that path is an API route.
+- **`dragCardToColumn` in the E2E helpers takes `awaitNetwork: false`** for demo
+  tests: with `fetch` patched, no response ever reaches the network and
+  `waitForResponse` would hang.
+- An E2E test asserts the demo issues **zero** non-auth `/api/*` network
+  requests, which is what proves a logged-out visitor never hits a 401.
+
 ## Admin (Server Actions)
 
 All live in `src/actions/admin.ts` and call `requireAdmin()` before anything

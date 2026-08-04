@@ -165,9 +165,9 @@ export function Landing() {
               <Button
                 size="lg"
                 nativeButton={false}
-                render={<Link href="/login" />}
+                render={<Link href="/demo" />}
               >
-                Open the board
+                Try the demo
                 <ArrowRight className="size-4" />
               </Button>
               <Button
@@ -180,8 +180,8 @@ export function Landing() {
               </Button>
             </div>
             <p className="text-[13px] text-muted-foreground">
-              Accounts are created by an administrator — this board is invite
-              only.
+              No account needed to look around. Nothing in the demo is saved —
+              real accounts are created by an administrator.
             </p>
           </div>
 
@@ -258,15 +258,16 @@ export function Landing() {
               Your side project deserves one honest board.
             </h2>
             <p className="max-w-[48ch] text-[16px] leading-relaxed text-muted-foreground">
-              Sign in to pick up where you left off. Need an account? Ask the
-              administrator to create one for you.
+              Take it for a spin with sample data — no account, nothing saved.
+              When you want to keep your work, ask the administrator for an
+              account.
             </p>
             <Button
               size="lg"
               nativeButton={false}
-              render={<Link href="/login" />}
+              render={<Link href="/demo" />}
             >
-              Sign in
+              Try the demo
               <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -294,10 +295,10 @@ export function Landing() {
               How it works
             </a>
             <Link
-              href="/login"
+              href="/demo"
               className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
             >
-              Sign in
+              Demo
             </Link>
           </div>
         </div>

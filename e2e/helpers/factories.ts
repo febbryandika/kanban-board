@@ -115,7 +115,14 @@ export async function dragCardToColumn(
   page: Page,
   cardTitle: string,
   targetColumnName: string,
+  /**
+   * The demo serves the board from an in-memory backend by patching
+   * `window.fetch`, so no request reaches the network and `waitForResponse`
+   * would hang forever. Pass false there and assert on the DOM instead.
+   */
+  options: { awaitNetwork?: boolean } = {},
 ): Promise<void> {
+  const { awaitNetwork = true } = options;
   const cardBox = await cardLocator(page, cardTitle).boundingBox();
   const targetBox = await columnLocator(page, targetColumnName).boundingBox();
   if (!cardBox || !targetBox) {
@@ -136,6 +143,11 @@ export async function dragCardToColumn(
   await page.mouse.move(start.x + 12, start.y, { steps: 5 }); // cross activation threshold
   await page.mouse.move(end.x, end.y, { steps: 15 }); // glide to the target column
   await page.mouse.move(end.x, end.y); // settle
+
+  if (!awaitNetwork) {
+    await page.mouse.up();
+    return;
+  }
 
   const moved = page.waitForResponse(
     (r) => r.url().includes("/api/cards/") && r.request().method() === "PATCH",
