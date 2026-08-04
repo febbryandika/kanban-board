@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { labels, type Label } from "@/db/schema";
 import { requireMember } from "@/lib/auth";
+import { touchBoard } from "@/lib/board-activity";
 import {
   ok,
   fail,
@@ -45,7 +46,8 @@ export async function createLabel(
       })
       .returning();
 
-    revalidatePath(`/board/${parsed.data.boardId}`);
+    await touchBoard(parsed.data.boardId);
+  revalidatePath(`/board/${parsed.data.boardId}`);
     return ok(label);
   });
 }
@@ -73,7 +75,8 @@ export async function updateLabel(
       .where(eq(labels.id, parsed.data.id))
       .returning();
 
-    revalidatePath(`/board/${existing.boardId}`);
+    await touchBoard(existing.boardId);
+  revalidatePath(`/board/${existing.boardId}`);
     return ok(label);
   });
 }
@@ -97,7 +100,8 @@ export async function deleteLabel(
     // FK cascade removes the card_labels rows for this label.
     await db.delete(labels).where(eq(labels.id, parsed.data.id));
 
-    revalidatePath(`/board/${existing.boardId}`);
+    await touchBoard(existing.boardId);
+  revalidatePath(`/board/${existing.boardId}`);
     return ok(undefined);
   });
 }

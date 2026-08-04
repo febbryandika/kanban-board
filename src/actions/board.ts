@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { boards, boardMembers, columns, user } from "@/db/schema";
 import { requireSession, requireMember, requireOwner } from "@/lib/auth";
+import { touchBoard } from "@/lib/board-activity";
 import {
   ok,
   fail,
@@ -80,7 +81,7 @@ export async function renameBoard(
     await requireMember(parsed.data.id);
     await db
       .update(boards)
-      .set({ name: parsed.data.name })
+      .set({ name: parsed.data.name, updatedAt: new Date() })
       .where(eq(boards.id, parsed.data.id));
 
     revalidatePath("/boards");
@@ -150,6 +151,7 @@ export async function removeMember(
         ),
       );
 
+    await touchBoard(parsed.data.boardId);
     revalidatePath("/boards");
     return ok(undefined);
   });
@@ -252,6 +254,7 @@ export async function inviteMember(
       throw e;
     }
 
+    await touchBoard(parsed.data.boardId);
     revalidatePath("/boards");
     return ok(undefined);
   });

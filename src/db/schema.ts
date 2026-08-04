@@ -6,6 +6,7 @@ import {
   integer,
   bigint,
   index,
+  jsonb,
   unique,
 } from "drizzle-orm/pg-core";
 import { createId } from "@paralleldrive/cuid2";
@@ -24,6 +25,12 @@ export const boards = pgTable("boards", {
   name: text("name").notNull(),
   bgColor: text("bg_color").notNull().default("#6366f1"),
   createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  // Bumped by `touchBoard()` on every mutation that changes what the board
+  // shows. Not `$onUpdateFn` — that only fires on `db.update(boards)`, and
+  // almost every mutation writes to a child table instead.
+  updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
@@ -53,6 +60,9 @@ export const columns = pgTable(
       .references(() => boards.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sortOrder: text("sort_order").notNull(),
+    // Work-in-progress limit. Nullable rather than 0-as-sentinel: null means
+    // "no limit", which is a different thing from a limit of zero.
+    wip: integer("wip"),
   },
   (t) => [index("idx_column_board").on(t.boardId)],
 );
@@ -121,6 +131,51 @@ export const comments = pgTable(
   (t) => [index("idx_comment_card").on(t.cardId)],
 );
 
+/**
+ * Per-card audit trail powering the card modal's activity timeline.
+ *
+ * `boardId` is denormalized alongside `cardId` so the cascade is unambiguous and
+ * a board-level feed needs no join. The actor's display name is *not* stored —
+ * it's joined from `user` at read time, same as comments, so a rename can't
+ * leave stale names behind. `meta` holds event-specific detail
+ * (e.g. `{ from: "To Do", to: "Doing" }`) instead of five mostly-null columns.
+ */
+export const activity = pgTable(
+  "activity",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    boardId: text("board_id")
+      .notNull()
+      .references(() => boards.id, { onDelete: "cascade" }),
+    cardId: text("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    type: text("type", {
+      enum: [
+        "created",
+        "moved",
+        "renamed",
+        "archived",
+        "unarchived",
+        "label_added",
+        "label_removed",
+        "assigned",
+        "unassigned",
+        "due_set",
+        "due_cleared",
+      ],
+    }).notNull(),
+    meta: jsonb("meta").$type<Record<string, string | null>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index("idx_activity_card").on(t.cardId, t.createdAt)],
+);
+
 // Per-user fixed-window limiter for the AI endpoint (SPEC §8). Postgres-backed
 // so it stays correct across serverless instances with no external infra.
 // One row per user; the window resets lazily on the first request after it expires.
@@ -145,3 +200,6 @@ export type CardLabel = typeof cardLabels.$inferSelect;
 export type NewCardLabel = typeof cardLabels.$inferInsert;
 export type Comment = typeof comments.$inferSelect;
 export type NewComment = typeof comments.$inferInsert;
+export type Activity = typeof activity.$inferSelect;
+export type NewActivity = typeof activity.$inferInsert;
+export type ActivityType = Activity["type"];

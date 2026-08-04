@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { columns } from "@/db/schema";
 import { requireMember, errorResponse } from "@/lib/auth";
 import { withApiLogging } from "@/lib/api-logging";
+import { touchBoard } from "@/lib/board-activity";
 import { keyForAppend } from "@/lib/fractional";
 import { createColumnSchema } from "@/lib/validations";
 
@@ -41,6 +42,8 @@ async function createColumn(req: Request) {
       .insert(columns)
       .values({ boardId, name, sortOrder })
       .returning();
+
+    await touchBoard(boardId);
 
     return NextResponse.json(column, { status: 201 });
   } catch (e) {

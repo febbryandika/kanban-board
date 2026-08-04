@@ -106,3 +106,4 @@ docs/*
 !docs/diagrams/**
 # Local dev seed script (scratch, not part of the app)
 .seed-preview.mjs
+.verify-activity.mjs
