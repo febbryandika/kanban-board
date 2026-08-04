@@ -108,3 +108,4 @@ docs/*
 .seed-preview.mjs
 .verify-activity.mjs
 .verify-api.mjs
+.capture-screenshots.mjs

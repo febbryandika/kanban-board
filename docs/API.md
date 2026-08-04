@@ -36,6 +36,13 @@ Server Actions don't throw HTTP errors; they return a discriminated `ActionResul
 
 All require a session + board membership unless noted. Paths are under `/api`.
 
+> **Two authorization shapes.** Board-scoped handlers call
+> `requireMember(boardId)`. `GET /api/archive` and `GET /api/calendar` are
+> workspace-wide, so there is no single board id to check: they call
+> `requireSession()` and then join through `board_members` filtered to the
+> session user. That join **is** the membership check, applied per row, and is
+> equivalent to `requireMember` for every board the query can reach.
+
 ### `GET /api/boards/:id`
 
 Full board in one payload: columns → cards → labels, plus members and the caller's role. Archived cards are excluded.
@@ -70,10 +77,22 @@ Create a column, appended after the last one (`sortOrder` via `keyForAppend`).
 
 ### `PATCH /api/columns/:id`
 
-Rename and/or reorder a column. At least one field required.
+Rename, reorder, and/or set a column's WIP limit. At least one field required.
 
-- **Body** (`updateColumnSchema`): `{ name?: string (1–40), sortOrder?: string }`
+- **Body** (`updateColumnSchema`): `{ name?: string (1–40), sortOrder?: string, wip?: number (1–99) | null }`
 - **Response `200`**: the updated column
+
+`wip: null` clears the limit. The limit is **advisory** — the server never
+rejects a move for exceeding it; the UI turns the column's count pill and a
+banner warn-coloured.
+
+### `POST /api/columns/:id/archive-all`
+
+Archive every non-archived card in the column in one `UPDATE`, rather than N
+client-side PATCHes. Soft delete only — each card keeps its `sortOrder`, so
+restoring puts it back where it was.
+
+- **Response `200`**: `{ columnId: string, archived: number }`
 
 ### `DELETE /api/columns/:id`
 
@@ -108,10 +127,56 @@ Dual-purpose: a **move** (`columnId` + `sortOrder`) or **field edits** from the 
 
 ### `PATCH /api/cards/:id/archive`
 
-Soft-delete toggle. Archived cards are hidden from `GET /api/boards/:id` but never hard-deleted.
+Soft-delete toggle **in both directions**. Archived cards are hidden from
+`GET /api/boards/:id` but never hard-deleted. Restoring from the Archive view
+uses this same endpoint with `isArchived: false` — there is no separate
+unarchive route.
 
 - **Body** (`archiveCardSchema`): `{ isArchived: boolean }`
 - **Response `200`**: the updated card
+
+### `GET /api/cards/:id/activity`
+
+A card's activity timeline, newest first, capped at **50** entries. Kept out of
+`GET /api/boards/:id` on purpose: activity is per-card and unbounded, so folding
+it in would multiply the board payload by every card on every load.
+
+**Response `200`** — `CardActivityEntry[]`:
+
+```ts
+{
+  id: string;
+  type: "created" | "moved" | "renamed" | "archived" | "unarchived"
+      | "label_added" | "label_removed" | "assigned" | "unassigned"
+      | "due_set" | "due_cleared";
+  meta: Record<string, string | null> | null;  // e.g. { from: "To Do", to: "Doing" }
+  actorName: string;                           // joined from `user` at read time
+  createdAt: string;                           // ISO
+}[]
+```
+
+### `GET /api/archive`
+
+Every archived card across the boards the caller belongs to. Session-scoped (see
+the note above), not board-scoped.
+
+**Response `200`** — `ArchivedCard[]`:
+
+```ts
+{ id, title, boardId, boardName, boardColor, columnName }[]
+```
+
+### `GET /api/calendar?from=&to=`
+
+Dated, non-archived cards across the caller's boards within an inclusive ISO
+window. Session-scoped.
+
+- **Query** (`calendarRangeSchema`): `from`, `to` — ISO datetimes, `from <= to`
+- **Response `200`** — `CalendarCard[]`:
+
+```ts
+{ id, title, dueDate, boardId, boardName, boardColor, columnName }[]
+```
 
 ### `GET /api/cards/:id/comments`
 

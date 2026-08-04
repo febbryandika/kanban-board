@@ -10,6 +10,9 @@ erDiagram
     cards ||--o{ card_labels : "cascade"
     labels ||--o{ card_labels : "cascade"
     cards ||--o{ comments : "cascade"
+    boards ||--o{ activity : "cascade"
+    cards ||--o{ activity : "cascade"
+    user ||..o{ activity : "actor (app-layer)"
     user ||..o{ cards : "assignee (app-layer)"
     user ||..o{ comments : "author (app-layer)"
     user ||..o{ ai_rate_limits : "limits (app-layer)"
@@ -26,6 +29,7 @@ erDiagram
         text name
         text bg_color "default #6366f1"
         timestamptz created_at
+        timestamptz updated_at "touched on every mutation"
     }
     board_members {
         text board_id FK
@@ -37,6 +41,7 @@ erDiagram
         text board_id FK
         text name
         text sort_order "fractional index"
+        integer wip "nullable = no limit"
     }
     labels {
         text id PK
@@ -70,4 +75,13 @@ erDiagram
         text user_id PK
         integer count
         bigint window_start "epoch ms"
+    }
+    activity {
+        text id PK
+        text board_id FK
+        text card_id FK
+        text user_id "app-layer ref"
+        text type "created | moved | renamed | archived | ..."
+        jsonb meta "event detail"
+        timestamptz created_at
     }
