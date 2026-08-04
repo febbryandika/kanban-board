@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { boardMembers, boards, cards, columns } from "@/db/schema";
-import { getSession } from "@/lib/auth";
+import { getSession, isAdmin } from "@/lib/auth";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 
 /**
@@ -67,6 +67,7 @@ export default async function AppLayout({
           archived: archivedCount?.n ?? 0,
         }}
         user={{ name: session.user.name, email: session.user.email }}
+        isAdmin={isAdmin(session)}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {children}

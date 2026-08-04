@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -19,6 +21,25 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
   },
+  /**
+   * Close public self-service registration unless ALLOW_PUBLIC_SIGNUP is on.
+   *
+   * This gates only `/sign-up/email`. The admin plugin creates accounts through
+   * `/admin/create-user`, a different endpoint, so an admin can still add people
+   * while the public route is shut. Enforced here rather than by hiding the
+   * signup page, because the page is just a form — the endpoint is the actual
+   * door, and it is reachable with curl.
+   */
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-up/email" && !env.ALLOW_PUBLIC_SIGNUP) {
+        throw new APIError("FORBIDDEN", {
+          code: "SIGNUP_DISABLED",
+          message: "Public sign-up is disabled. Ask an admin for an account.",
+        });
+      }
+    }),
+  },
   // Rate limit auth endpoints (SPEC §8). Database storage keeps counters
   // consistent across serverless instances (reuses Neon — no external infra).
   // Stricter custom rules guard the credential endpoints against brute force.
@@ -33,10 +54,33 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 3600, max: 10 },
     },
   },
-  // Must be the last plugin so it can persist Set-Cookie headers in the
-  // Next.js server context (Server Actions / Route Handlers).
-  plugins: [nextCookies()],
+  plugins: [
+    // Adds role/ban fields and the admin API (createUser, listUsers, setRole,
+    // setUserPassword, banUser, removeUser) that /admin is built on.
+    admin({ defaultRole: "user", adminRoles: ["admin"] }),
+    // Must be LAST so it can persist Set-Cookie headers in the Next.js server
+    // context (Server Actions / Route Handlers).
+    nextCookies(),
+  ],
 });
+
+/** True when the session user holds the admin role. */
+export function isAdmin(session: Session | null): boolean {
+  return session?.user?.role === "admin";
+}
+
+/**
+ * Require the current user to be an admin. Throws 401 when signed out and 403
+ * otherwise — deliberately the same shape as `requireMember`, so admin routes
+ * and board routes fail identically.
+ */
+export async function requireAdmin() {
+  const session = await requireSession();
+  if (session.user.role !== "admin") {
+    throw new AuthError("FORBIDDEN", "Admins only", 403);
+  }
+  return session;
+}
 
 export type Session = typeof auth.$Infer.Session;
 

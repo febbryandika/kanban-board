@@ -31,6 +31,7 @@ _The calendar spans every board you belong to; clicking a card opens its modal o
 ## Features
 
 - 🔐 **Auth** — email/password via Better Auth, with rate-limited sign-in
+- 🛡️ **Closed registration** — public sign-up is off by default; an admin creates accounts from a **People** page (create, set password, promote/demote, ban, delete)
 - 📋 **Boards** — create, rename, delete (owner only), background color
 - 👥 **Async sharing** — invite members by email, `owner` / `member` roles, leave or remove members (no realtime — changes appear on refetch)
 - 🗂️ **Columns** — create, rename inline, delete (cascades cards), drag to reorder
@@ -55,7 +56,7 @@ _The calendar spans every board you belong to; clicking a card opens its modal o
 | Server state | TanStack Query v5 (optimistic drag-and-drop + rollback) |
 | Client state | Zustand v5 (card modal / drag UI state) · next-themes (light/dark) |
 | Drag and drop | @dnd-kit/core · @dnd-kit/sortable · fractional-indexing |
-| Auth | Better Auth (email/password, DB-backed rate limiting) |
+| Auth | Better Auth (email/password, DB-backed rate limiting, `admin` plugin) |
 | Database | Neon PostgreSQL · Drizzle ORM · drizzle-kit |
 | Validation | Zod v4 (schemas shared across server + client) |
 | AI | Vercel AI SDK (`ai` + `@ai-sdk/openai`, `gpt-4.1-mini`) |
@@ -89,7 +90,8 @@ src/
 │   │   ├── boards/           # board list + new board
 │   │   ├── board/[id]/       # kanban view (DnD, client)
 │   │   ├── archive/          # archived cards + restore
-│   │   └── calendar/         # due-date month grid
+│   │   ├── calendar/         # due-date month grid
+│   │   └── admin/            # user management (admin only)
 │   ├── login/ · signup/      # Better Auth forms
 │   ├── api/                  # Route Handlers (boards, columns, cards, comments, labels, ai)
 │   ├── providers.tsx         # TanStack Query provider
@@ -156,6 +158,24 @@ Open [http://localhost:3000](http://localhost:3000), create an account, and star
 | `LOG_LEVEL` | _(optional)_ `debug` \| `info` \| `warn` \| `error` |
 
 Values are validated at build time with `@t3-oss/env-nextjs`, so a missing or malformed variable fails the build fast. See [`.env.example`](.env.example) for the template.
+
+### Closing registration
+
+`ALLOW_PUBLIC_SIGNUP` defaults to **off**, so a missing or misspelled variable
+fails closed rather than opening registration to the internet. Leave it unset in
+production; set it to `"true"` for local development and the Playwright suite,
+which bootstrap their own accounts through `/signup`.
+
+With it off, `/sign-up/email` returns `403 SIGNUP_DISABLED` and `/signup`
+redirects to `/login`. Admins create accounts through `/admin`, which uses the
+separate `/admin/create-user` endpoint and is unaffected.
+
+The first admin is promoted out of band — there is deliberately no in-app path
+to mint one, since that would be a privilege-escalation route:
+
+```sql
+UPDATE "user" SET role = 'admin' WHERE email = 'you@example.com';
+```
 
 ## Database Schema
 

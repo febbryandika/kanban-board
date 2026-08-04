@@ -34,7 +34,11 @@ async function getComments(
         createdAt: comments.createdAt,
       })
       .from(comments)
-      .innerJoin(user, eq(comments.userId, user.id))
+      // LEFT, not INNER: an admin can delete a user account, and `user_id` is an
+      // app-layer reference with no FK. An inner join would make that person's
+      // comments silently disappear from every card — losing discussion history
+      // as a side effect of removing access.
+      .leftJoin(user, eq(comments.userId, user.id))
       .where(eq(comments.cardId, id))
       .orderBy(asc(comments.createdAt));
 
@@ -42,7 +46,7 @@ async function getComments(
       id: r.id,
       cardId: r.cardId,
       userId: r.userId,
-      authorName: r.authorName,
+      authorName: r.authorName ?? "Former member",
       content: r.content,
       createdAt: r.createdAt.toISOString(),
     }));

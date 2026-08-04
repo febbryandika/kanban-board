@@ -222,6 +222,35 @@ Turn a rough idea into a card draft. **Session-required but not board-gated** �
 
 ---
 
+## Admin (Server Actions)
+
+All live in `src/actions/admin.ts` and call `requireAdmin()` before anything
+else. They're gated server-side rather than only hidden in the UI, because a
+Server Action is a directly addressable POST endpoint.
+
+| Action | Effect | Notes |
+| --- | --- | --- |
+| `adminCreateUser` | Creates an account with an initial password | Goes through `/admin/create-user`, so it works while public sign-up is closed. Rejects a duplicate email up front. |
+| `adminSetPassword` | Replaces someone's password | Existing sessions stay valid. |
+| `adminSetRole` | Promotes/demotes between `user` and `admin` | Refuses to act on the caller. |
+| `adminSetBanned` | Bans or unbans | Refuses to act on the caller. |
+| `adminDeleteUser` | Deletes the account | Refuses to act on the caller. Deletes `board_members` rows first — that column is an app-layer reference with no FK, so nothing cascades. |
+
+The self-action guards aren't politeness: demoting, banning or deleting yourself
+as the only admin locks everyone out of user management with no recovery path
+short of editing the database. The UI additionally hides demote for the last
+remaining admin.
+
+**Public sign-up.** `POST /api/auth/sign-up/email` returns
+`403 SIGNUP_DISABLED` unless `ALLOW_PUBLIC_SIGNUP="true"`. Enforced by a Better
+Auth `before` hook in `src/lib/auth.ts`, not by hiding the page — the endpoint is
+the actual door and is reachable with curl.
+
+**Deleted users and comments.** `GET /api/cards/:id/comments` LEFT joins `user`
+and falls back to `"Former member"`. An inner join would make a deleted person's
+comments vanish from every card, losing discussion history as a side effect of
+revoking access.
+
 ## Server Actions
 
 Defined in [`src/actions/board.ts`](../src/actions/board.ts) and [`src/actions/label.ts`](../src/actions/label.ts). Each returns an `ActionResult`:

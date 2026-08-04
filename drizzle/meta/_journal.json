@@ -29,6 +29,13 @@
       "when": 1785820265821,
       "tag": "0003_broad_nova",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1785846097652,
+      "tag": "0004_whole_zarda",
+      "breakpoints": true
     }
   ]
 }

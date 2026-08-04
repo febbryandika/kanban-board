@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   Plus,
   SquareKanban,
+  Users,
 } from "lucide-react";
 
 import { cn, getInitials } from "@/lib/utils";
@@ -29,11 +30,15 @@ export function AppSidebar({
   boards,
   counts,
   user,
+  isAdmin = false,
 }: {
   boards: SidebarBoard[];
   /** Computed server-side in the (app) layout — no extra client fetch. */
   counts: { dueDates: number; archived: number };
   user: { name: string; email: string };
+  /** Shows the People entry. The /admin page re-checks the role server-side,
+   * so hiding this is presentation only, not the access control. */
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -59,6 +64,16 @@ export function AppSidebar({
       count: counts.archived,
       match: (p) => p === "/archive",
     },
+    ...(isAdmin
+      ? [
+          {
+            href: "/admin",
+            label: "People",
+            icon: <Users className="size-[15px]" />,
+            match: (p: string) => p === "/admin",
+          },
+        ]
+      : []),
   ];
 
   const workspace = `${user.name.split(" ")[0]}'s workspace`;

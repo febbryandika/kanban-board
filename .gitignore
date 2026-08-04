@@ -109,3 +109,6 @@ docs/*
 .verify-activity.mjs
 .verify-api.mjs
 .capture-screenshots.mjs
+.vercel
+.env*
+.capture-admin.mjs

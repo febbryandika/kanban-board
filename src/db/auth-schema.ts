@@ -20,6 +20,14 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  // Fields required by the Better Auth `admin` plugin. `role` is a plain text
+  // column (the plugin treats a missing value as the default "user" role), and
+  // the ban fields let an admin revoke access without deleting the account and
+  // orphaning that person's cards and comments.
+  role: text("role"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
 });
 
 export const session = pgTable(
@@ -37,6 +45,9 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    // Set by the admin plugin's impersonation flow. Unused by this app today,
+    // but the plugin's schema expects the column to exist.
+    impersonatedBy: text("impersonated_by"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );
